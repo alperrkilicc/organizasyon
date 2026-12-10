@@ -1,0 +1,2172 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ORGANİZA – Salon ve Oturma Düzeni Tasarımcısı</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior: none;
+      user-select: none;
+      background-color: #0f172a;
+      color: #f8fafc;
+    }
+    /* Özel kaydırma çubukları */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Yazdırma stili */
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
+      #print-area {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        background: white !important;
+        color: black !important;
+        padding: 16px !important;
+        z-index: 99999 !important;
+      }
+      .no-print { display: none !important; }
+    }
+
+    /* Tuval konteyneri dokunma ve imleç ayarları */
+    #canvas-wrapper {
+      touch-action: none;
+      background-image: radial-gradient(#334155 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col">
+
+  <!-- ÜST ARAÇ ÇUBUĞU (HEADER) -->
+  <header class="h-14 bg-slate-900 border-b border-slate-800 px-3 flex items-center justify-between gap-2 shrink-0 z-30">
+    <!-- Sol: Logo & Proje Başlığı -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <circle cx="17.5" cy="6.5" r="3.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          <circle cx="6.5" cy="17.5" r="3.5" />
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="font-extrabold tracking-tight text-sm sm:text-base text-white">ORGANİZA</span>
+          <span id="save-status" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-medium hidden sm:inline-block">Kaydedildi</span>
+        </div>
+        <button id="btn-org-modal" class="text-xs text-slate-400 hover:text-amber-400 truncate max-w-[140px] sm:max-w-[240px] block text-left transition">
+          <span id="header-org-title">İsimsiz Salon Planı</span> ✎
+        </button>
+      </div>
+    </div>
+
+    <!-- Orta: Geçmiş, Görünüm ve Hizalama Araçları -->
+    <div class="flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700/60">
+      <button id="btn-undo" title="Geri Al (Ctrl+Z)" class="p-2 rounded-lg hover:bg-slate-700 text-slate-300 disabled:opacity-30 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+      </button>
+      <button id="btn-redo" title="Yinele (Ctrl+Y)" class="p-2 rounded-lg hover:bg-slate-700 text-slate-300 disabled:opacity-30 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+      </button>
+      <div class="w-px h-5 bg-slate-700 mx-0.5 hidden md:block"></div>
+      <button id="btn-grid-toggle" title="Izgara & Mıknatıs (Snap)" class="p-2 rounded-lg bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 transition hidden sm:flex items-center gap-1 text-xs font-medium">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+      </button>
+      <button id="btn-fit-screen" title="Salonu Ekrana Sığdır" class="p-2 rounded-lg hover:bg-slate-700 text-slate-300 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+      </button>
+      <div class="hidden lg:flex items-center gap-1 px-1.5 text-xs text-slate-300 font-mono">
+        <button id="btn-zoom-out" class="p-1 hover:text-white">-</button>
+        <span id="zoom-label" class="w-11 text-center">100%</span>
+        <button id="btn-zoom-in" class="p-1 hover:text-white">+</button>
+      </div>
+    </div>
+
+    <!-- Sağ: Katılımcılar, Şablonlar ve Dışa Aktarma -->
+    <div class="flex items-center gap-1.5">
+      <button id="btn-people-modal" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition">
+        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span class="hidden md:inline">Kişiler</span>
+        <span id="badge-people-count" class="bg-slate-700 text-slate-300 px-1.5 py-0.2 rounded-full text-[10px]">0</span>
+      </button>
+
+      <button id="btn-templates-modal" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition">
+        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+        <span class="hidden md:inline">Şablon / Yeni</span>
+      </button>
+
+      <button id="btn-export-modal" class="px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white text-xs font-semibold shadow-md shadow-orange-600/20 flex items-center gap-1.5 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Çıktı & Rapor</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ANA ÇALIŞMA ALANI -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- SOL PALET: NESNE EKLEME (Masaüstü Sabit, Mobilde Çekmece) -->
+    <aside id="left-palette" class="w-64 bg-slate-900/95 backdrop-blur border-r border-slate-800 flex flex-col shrink-0 z-20 transition-transform duration-200 fixed md:static inset-y-14 left-0 -translate-x-full md:translate-x-0">
+      <div class="p-3 border-b border-slate-800 flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Salon Öğeleri Ekle</span>
+        <button id="close-left-palette" class="md:hidden p-1 text-slate-400 hover:text-white">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-3 space-y-4">
+        <!-- Masalar -->
+        <div>
+          <h3 class="text-[11px] font-semibold text-amber-400 uppercase tracking-wider mb-2">Masalar & Oturma</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="app.addPreset('round_table')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-amber-500/50 flex flex-col items-center gap-1.5 transition text-center">
+              <div class="w-8 h-8 rounded-full bg-amber-400 border-2 border-amber-700 flex items-center justify-center text-[9px] font-bold text-slate-900">8</div>
+              <span class="text-[11px] font-medium text-slate-200">Yuvarlak Masa</span>
+            </button>
+            <button onclick="app.addPreset('rect_table')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-amber-500/50 flex flex-col items-center gap-1.5 transition text-center">
+              <div class="w-10 h-6 rounded bg-orange-600 border border-amber-300 flex items-center justify-center text-[9px] font-bold text-white">10</div>
+              <span class="text-[11px] font-medium text-slate-200">Dikdörtgen Masa</span>
+            </button>
+            <button onclick="app.addPreset('square_table')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-amber-500/50 flex flex-col items-center gap-1.5 transition text-center">
+              <div class="w-7 h-7 rounded bg-amber-500 border border-amber-800 flex items-center justify-center text-[9px] font-bold text-slate-900">4</div>
+              <span class="text-[11px] font-medium text-slate-200">Kare Masa</span>
+            </button>
+            <button onclick="app.addPreset('protocol_table')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-amber-500/50 flex flex-col items-center gap-1.5 transition text-center">
+              <div class="w-9 h-9 rounded-full bg-gradient-to-b from-amber-400 to-amber-600 border-2 border-amber-900 flex items-center justify-center text-[8px] font-extrabold text-slate-950">VIP</div>
+              <span class="text-[11px] font-medium text-slate-200">Protokol Masası</span>
+            </button>
+            <button onclick="app.addPreset('single_chair')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-amber-500/50 flex flex-col items-center gap-1.5 transition text-center col-span-2">
+              <div class="flex items-center gap-1">
+                <span class="w-4 h-4 rounded-full bg-sky-400 border border-sky-700"></span>
+                <span class="w-4 h-4 rounded-full bg-sky-400 border border-sky-700"></span>
+                <span class="w-4 h-4 rounded-full bg-sky-400 border border-sky-700"></span>
+              </div>
+              <span class="text-[11px] font-medium text-slate-200">Tekli Sandalye / Sıra Koltuğu</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sahne & Yapısal Alanlar -->
+        <div>
+          <h3 class="text-[11px] font-semibold text-sky-400 uppercase tracking-wider mb-2">Sahne & Mimari Yapı</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="app.addPreset('header_banner')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-sky-500/50 flex flex-col items-center gap-1.5 transition col-span-2">
+              <div class="w-24 h-5 bg-slate-950 border border-amber-500 flex items-center justify-center text-[8px] font-bold text-white">SALON BAŞLIK BANDI</div>
+              <span class="text-[11px] font-medium text-slate-200">Üst Başlık Bandı & Şerit</span>
+            </button>
+            <button onclick="app.addPreset('stage')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-sky-500/50 flex flex-col items-center gap-1.5 transition">
+              <div class="w-11 h-6 rounded bg-stone-800 border-2 border-amber-500 flex items-center justify-center text-[8px] font-bold text-white">SAHNE</div>
+              <span class="text-[11px] font-medium text-slate-200">Sahne Platformu</span>
+            </button>
+            <button onclick="app.addPreset('podium')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-sky-500/50 flex flex-col items-center gap-1.5 transition">
+              <div class="w-7 h-6 rounded bg-amber-900 border border-amber-400 flex items-center justify-center text-[8px] text-amber-200">KÜRSÜ</div>
+              <span class="text-[11px] font-medium text-slate-200">Konuşmacı Kürsüsü</span>
+            </button>
+            <button onclick="app.addPreset('column')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-sky-500/50 flex flex-col items-center gap-1.5 transition">
+              <div class="w-6 h-6 bg-red-800 border border-amber-300 flex items-center justify-center text-[7px] font-bold text-white">KOLON</div>
+              <span class="text-[11px] font-medium text-slate-200">Salon Kolonu</span>
+            </button>
+            <button onclick="app.addPreset('wall')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-sky-500/50 flex flex-col items-center gap-1.5 transition">
+              <div class="w-11 h-2.5 bg-slate-500 rounded-sm"></div>
+              <span class="text-[11px] font-medium text-slate-200">Duvar / Bölme</span>
+            </button>
+            <button onclick="app.addPreset('oct_zone')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-sky-500/50 flex flex-col items-center gap-1.5 transition col-span-2">
+              <div class="w-14 h-6 border-2 border-amber-600 bg-amber-100/10 flex items-center justify-center text-[8px] font-bold text-amber-300">KİŞİ ALANI</div>
+              <span class="text-[11px] font-medium text-slate-200">Sekizgen Blok / Özel Alan</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Yönlendirme, Giriş/Çıkış & Dekor -->
+        <div>
+          <h3 class="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider mb-2">Giriş, Yön & Şekiller</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="app.addPreset('entrance')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-emerald-500/50 flex flex-col items-center gap-1.5 transition">
+              <div class="px-2 py-0.5 rounded bg-slate-950 border border-slate-600 text-[8px] font-bold text-white">GİRİŞ ↓</div>
+              <span class="text-[11px] font-medium text-slate-200">Aşağı Ok Tabela</span>
+            </button>
+            <button onclick="app.addPreset('arrow')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-emerald-500/50 flex flex-col items-center gap-1.5 transition">
+              <span class="text-base leading-none text-amber-400">⬅</span>
+              <span class="text-[11px] font-medium text-slate-200">Sol/Sağ Yön Oku</span>
+            </button>
+            <button onclick="app.addPreset('plant')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-emerald-500/50 flex flex-col items-center gap-1.5 transition">
+              <span class="text-base leading-none">🌳</span>
+              <span class="text-[11px] font-medium text-slate-200">Dekor / Ağaç</span>
+            </button>
+            <button onclick="app.addPreset('text_label')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-emerald-500/50 flex flex-col items-center gap-1.5 transition">
+              <span class="text-sm font-extrabold text-slate-200">Aa</span>
+              <span class="text-[11px] font-medium text-slate-200">Serbest Metin</span>
+            </button>
+            <button onclick="app.addPreset('line_bar')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-emerald-500/50 flex flex-col items-center gap-1.5 transition col-span-2">
+              <div class="w-16 h-1 bg-amber-400 rounded"></div>
+              <span class="text-[11px] font-medium text-slate-200">Dekoratif Çizgi / Şerit</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Yönlendirme, Giriş/Çıkış & Dekor -->
+        <div>
+          <h3 class="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider mb-2">Giriş, Yön & Dekor</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="app.addPreset('entrance')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-emerald-500/50 flex flex-col items-center gap-1.5 transition">
+              <div class="px-2 py-0.5 rounded bg-slate-950 border border-slate-600 text-[8px] font-bold text-white">GİRİŞ ↓</div>
+              <span class="text-[11px] font-medium text-slate-200">Giriş / Çıkış</span>
+            </button>
+            <button onclick="app.addPreset('arrow')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-emerald-500/50 flex flex-col items-center gap-1.5 transition">
+              <span class="text-base leading-none text-amber-400">⬅</span>
+              <span class="text-[11px] font-medium text-slate-200">Yön Oku</span>
+            </button>
+            <button onclick="app.addPreset('plant')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-emerald-500/50 flex flex-col items-center gap-1.5 transition">
+              <span class="text-base leading-none">🌳</span>
+              <span class="text-[11px] font-medium text-slate-200">Dekor / Ağaç</span>
+            </button>
+            <button onclick="app.addPreset('text_label')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-emerald-500/50 flex flex-col items-center gap-1.5 transition">
+              <span class="text-sm font-extrabold text-slate-200">Aa</span>
+              <span class="text-[11px] font-medium text-slate-200">Metin / Başlık</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alt Bilgi: Toplam Kapasite Özeti -->
+      <div class="p-3 bg-slate-950 border-t border-slate-800 text-xs space-y-1">
+        <div class="flex justify-between text-slate-400">
+          <span>Masa / Öğe Sayısı:</span>
+          <span id="stat-tables" class="font-bold text-slate-200">0</span>
+        </div>
+        <div class="flex justify-between text-slate-400">
+          <span>Toplam Kapasite:</span>
+          <span id="stat-capacity" class="font-bold text-amber-400">0 Kişi</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MERKEZ: İNTERAKTİF SALON TUVALİ -->
+    <main id="canvas-wrapper" class="flex-1 relative overflow-hidden bg-slate-950 cursor-grab active:cursor-grabbing">
+      <!-- Yüzen Hızlı Aksiyon Barı (Seçili Nesne Varken) -->
+      <div id="floating-toolbar" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-20 bg-slate-900/95 backdrop-blur border border-slate-700 rounded-2xl px-2.5 py-1.5 shadow-2xl flex items-center gap-1.5">
+        <button id="act-duplicate" title="Çoğalt" class="p-2 rounded-xl hover:bg-slate-800 text-slate-200 text-xs flex items-center gap-1">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span class="hidden sm:inline">Kopyala</span>
+        </button>
+        <button id="act-rotate" title="45° Döndür" class="p-2 rounded-xl hover:bg-slate-800 text-slate-200 text-xs flex items-center gap-1">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          <span class="hidden sm:inline">Döndür</span>
+        </button>
+        <button id="act-front" title="Öne Getir" class="p-2 rounded-xl hover:bg-slate-800 text-slate-200 text-xs">⬆</button>
+        <button id="act-back" title="Arkaya Gönder" class="p-2 rounded-xl hover:bg-slate-800 text-slate-200 text-xs">⬇</button>
+        <button id="act-group" title="Seçilenleri Grupla / Çöz" class="hidden p-2 rounded-xl hover:bg-slate-800 text-emerald-400 text-xs font-semibold">Grupla</button>
+        <div class="w-px h-5 bg-slate-700"></div>
+        <button id="act-delete" title="Sil" class="p-2 rounded-xl hover:bg-red-500/20 text-red-400 text-xs flex items-center gap-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          <span class="hidden sm:inline">Sil</span>
+        </button>
+      </div>
+
+      <!-- Çoklu Seçim Modu Butonu & Mobil Kontroller -->
+      <div class="absolute bottom-4 left-4 z-20 flex items-center gap-2">
+        <button id="mobile-toggle-palette" class="md:hidden px-3.5 py-2.5 rounded-2xl bg-amber-500 text-slate-950 font-bold text-xs shadow-lg flex items-center gap-1.5">
+          <span>+ Öğe Ekle</span>
+        </button>
+        <button id="btn-multiselect-mode" class="px-3 py-2 rounded-2xl bg-slate-900/90 border border-slate-700 text-slate-300 text-xs font-medium shadow-lg flex items-center gap-1.5 hover:border-amber-500/50 transition">
+          <span class="w-2.5 h-2.5 rounded-sm border border-current inline-block"></span>
+          <span>Çoklu Seçim</span>
+        </button>
+      </div>
+
+      <!-- Tuval Üzeri Salon Ayarları Butonu -->
+      <div class="absolute bottom-4 right-4 z-20 flex items-center gap-2">
+        <button id="btn-hall-settings" class="px-3 py-2 rounded-2xl bg-slate-900/90 border border-slate-700 text-slate-300 text-xs font-medium shadow-lg hover:text-white transition">
+          ⚙ Salon Zemini & Ölçü
+        </button>
+        <button id="mobile-toggle-props" class="lg:hidden px-3.5 py-2.5 rounded-2xl bg-slate-800 border border-slate-600 text-white font-semibold text-xs shadow-lg">
+          Düzenle
+        </button>
+      </div>
+
+      <!-- ANA SVG ÇİZİM ALANI -->
+      <svg id="salon-svg" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <filter id="drop-shadow" x="-10%" y="-10%" width="125%" height="125%">
+            <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000000" flood-opacity="0.32" />
+          </filter>
+          <pattern id="hall-grid" width="25" height="25" patternUnits="userSpaceOnUse">
+            <path d="M 25 0 L 0 0 0 25" fill="none" stroke="rgba(120, 113, 108, 0.14)" stroke-width="1"/>
+          </pattern>
+        </defs>
+        <g id="viewport-group">
+          <!-- Salon Zemin Çerçevesi -->
+          <g id="hall-floor-group"></g>
+          <!-- Tüm Nesneler Katmanı -->
+          <g id="objects-layer"></g>
+          <!-- Seçim ve Boyutlandırma Tutamaçları Katmanı -->
+          <g id="selection-layer"></g>
+        </g>
+      </svg>
+    </main>
+
+    <!-- SAĞ PANEL: ÖZELLİKLER & SANDALYE YÖNETİMİ -->
+    <aside id="right-inspector" class="w-80 bg-slate-900/95 backdrop-blur border-l border-slate-800 flex flex-col shrink-0 z-20 transition-transform duration-200 fixed lg:static inset-y-14 right-0 translate-x-full lg:translate-x-0">
+      <div class="p-3 border-b border-slate-800 flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Özellikler & Düzenleme</span>
+        <button id="close-right-inspector" class="lg:hidden p-1 text-slate-400 hover:text-white">✕</button>
+      </div>
+
+      <div id="inspector-content" class="flex-1 overflow-y-auto p-3.5 space-y-4">
+        <!-- Seçim Yokken Boş Durum -->
+        <div class="text-center py-10 px-4 space-y-3">
+          <div class="w-12 h-12 rounded-2xl bg-slate-800 mx-auto flex items-center justify-center text-slate-400 text-xl">✦</div>
+          <p class="text-sm font-medium text-slate-300">Düzenlemek için bir öğe seçin</p>
+          <p class="text-xs text-slate-500 leading-relaxed">Tuval üzerindeki herhangi bir masaya, sahneye veya nesneye tıklayarak sandalye sayısını, numaralandırmayı, renkleri ve ölçüleri düzenleyebilirsiniz.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- MODALLAR (Organizasyon, Kişiler, Şablonlar, Dışa Aktarma, Salon Zemini) -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div id="modal-container" class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Dinamik İçerik Buraya Yüklenir -->
+    </div>
+  </div>
+
+  <!-- BİLDİRİM TOAST -->
+  <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 bg-slate-800 border border-slate-600 text-white px-4 py-2 rounded-full text-xs font-medium shadow-xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <!-- YAZDIRMA ALANI -->
+  <div id="print-area" class="hidden"></div>
+
+  <script>
+    /**
+     * ORGANİZA – SALON VE OTURMA DÜZENİ UYGULAMASI
+     * Tek dosya, bağımlılıksız, çevrimdışı destekli (IndexedDB + PWA) tam kapsamlı salon planlayıcı.
+     */
+
+    // --- 1. PWA MANIFEST & SERVICE WORKER KAYDI (Tek Dosya İçi Dinamik) ---
+    (function initPWA() {
+      const manifest = {
+        name: "ORGANİZA – Salon ve Oturma Düzeni",
+        short_name: "ORGANİZA",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: "#0f172a",
+        icons: [{
+          src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23f59e0b'/%3E%3Ccircle cx='50' cy='50' r='26' fill='none' stroke='%230f172a' stroke-width='8'/%3E%3C/svg%3E",
+          sizes: "192x192",
+          type: "image/svg+xml"
+        }]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      const manifestURL = URL.createObjectURL(manifestBlob);
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = manifestURL;
+      document.head.appendChild(link);
+    })();
+
+    // --- 2. INDEXEDDB VERİTABANI YÖNETİCİSİ ---
+    const StorageDB = {
+      dbName: 'OrganizaSalonDB',
+      storeName: 'projects',
+      db: null,
+      async init() {
+        return new Promise((resolve) => {
+          if (!window.indexedDB) return resolve(null);
+          const req = indexedDB.open(this.dbName, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(this.storeName)) {
+              db.createObjectStore(this.storeName, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = (e) => {
+            this.db = e.target.result;
+            resolve(this.db);
+          };
+          req.onerror = () => resolve(null);
+        });
+      },
+      async saveCurrent(state) {
+        if (!this.db) return;
+        return new Promise((resolve) => {
+          try {
+            const tx = this.db.transaction(this.storeName, 'readwrite');
+            tx.objectStore(this.storeName).put({ id: 'autosave', data: state, updatedAt: Date.now() });
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          } catch { resolve(false); }
+        });
+      },
+      async loadCurrent() {
+        if (!this.db) return null;
+        return new Promise((resolve) => {
+          try {
+            const tx = this.db.transaction(this.storeName, 'readonly');
+            const req = tx.objectStore(this.storeName).get('autosave');
+            req.onsuccess = () => resolve(req.result ? req.result.data : null);
+            req.onerror = () => resolve(null);
+          } catch { resolve(null); }
+        });
+      }
+    };
+
+    // --- 3. YARDIMCI FONKSİYONLAR ---
+    const uid = () => 'obj_' + Math.random().toString(36).substr(2, 9);
+    const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('opacity-0'), 2400);
+    }
+
+    // Masa etrafındaki sandalye koordinatlarını hesaplayan motor
+    function computeChairPositions(obj) {
+      const chairs = obj.chairs || [];
+      const count = chairs.length;
+      if (count === 0) return [];
+
+      const gap = obj.chairGap ?? 14;
+      const startAngle = ((obj.chairStartAngle ?? -90) * Math.PI) / 180;
+      const results = [];
+
+      if (obj.shape === 'circle' || obj.shape === 'octagon') {
+        const rx = obj.w / 2 + gap;
+        const ry = obj.h / 2 + gap;
+        for (let i = 0; i < count; i++) {
+          const angle = startAngle + (i * 2 * Math.PI) / count;
+          results.push({
+            index: i,
+            chair: chairs[i],
+            cx: obj.w / 2 + rx * Math.cos(angle),
+            cy: obj.h / 2 + ry * Math.sin(angle),
+            angleDeg: (angle * 180) / Math.PI + 90
+          });
+        }
+      } else {
+        // Dikdörtgen veya kare masa çevresine dengeli dağıtım
+        const sideMode = obj.chairSideMode || 'all'; // 'all', 'top-bottom', 'left-right', 'top'
+        const perimeterSegments = [];
+
+        if (sideMode === 'top') {
+          perimeterSegments.push({ x1: 0, y1: -gap, x2: obj.w, y2: -gap, angle: 0, len: obj.w });
+        } else if (sideMode === 'top-bottom') {
+          perimeterSegments.push({ x1: 0, y1: -gap, x2: obj.w, y2: -gap, angle: 0, len: obj.w });
+          perimeterSegments.push({ x1: obj.w, y1: obj.h + gap, x2: 0, y2: obj.h + gap, angle: 180, len: obj.w });
+        } else if (sideMode === 'left-right') {
+          perimeterSegments.push({ x1: -gap, y1: obj.h, x2: -gap, y2: 0, angle: -90, len: obj.h });
+          perimeterSegments.push({ x1: obj.w + gap, y1: 0, x2: obj.w + gap, y2: obj.h, angle: 90, len: obj.h });
+        } else {
+          // 4 kenar
+          perimeterSegments.push({ x1: 0, y1: -gap, x2: obj.w, y2: -gap, angle: 0, len: obj.w });
+          perimeterSegments.push({ x1: obj.w + gap, y1: 0, x2: obj.w + gap, y2: obj.h, angle: 90, len: obj.h });
+          perimeterSegments.push({ x1: obj.w, y1: obj.h + gap, x2: 0, y2: obj.h + gap, angle: 180, len: obj.w });
+          perimeterSegments.push({ x1: -gap, y1: obj.h, x2: -gap, y2: 0, angle: -90, len: obj.h });
+        }
+
+        const totalLen = perimeterSegments.reduce((s, seg) => s + seg.len, 0);
+        for (let i = 0; i < count; i++) {
+          const targetDist = ((i + 0.5) / count) * totalLen;
+          let acc = 0;
+          for (const seg of perimeterSegments) {
+            if (acc + seg.len >= targetDist || seg === perimeterSegments[perimeterSegments.length - 1]) {
+              const t = seg.len > 0 ? clamp((targetDist - acc) / seg.len, 0, 1) : 0.5;
+              results.push({
+                index: i,
+                chair: chairs[i],
+                cx: seg.x1 + (seg.x2 - seg.x1) * t,
+                cy: seg.y1 + (seg.y2 - seg.y1) * t,
+                angleDeg: seg.angle
+              });
+              break;
+            }
+            acc += seg.len;
+          }
+        }
+      }
+      return results;
+    }
+
+    // --- 4. ÇAKABEY SALON OTURMA PLANI REFERANS ŞABLONU ---
+    function createCakabeyTemplate() {
+      const makeChairs = (n, showChairs = false, prefix = '') =>
+        Array.from({ length: n }, (_, i) => ({
+          id: uid(),
+          active: true,
+          number: `${prefix}${i + 1}`,
+          personId: null
+        }));
+
+      return {
+        org: {
+          title: 'ÇAKABEY SALON OTURMA PLANI',
+          subtitle: 'Protokol ve Davetli Yerleşim Düzeni',
+          date: new Date().toISOString().slice(0, 10),
+          notes: ''
+        },
+        hall: {
+          width: 1120,
+          height: 760,
+          bgColor: '#e8e2d5',
+          borderColor: '#111827',
+          accentColor: '#d99b26',
+          showGrid: false
+        },
+        people: [],
+        objects: [
+          // Üst Dekoratif Altın Şerit ve Ana Başlık Bandı
+          { id: uid(), type: 'header_banner', shape: 'banner', x: 35, y: 20, w: 1050, h: 52, text: 'ÇAKABEY SALON OTURMA PLANI', fill: '#18181b', stroke: '#d99b26', textColor: '#ffffff', fontSize: 22, rotation: 0 },
+
+          // Sahne Yapısı (Katmanlı Kahverengi + Altın + Siyah Sahne)
+          { id: uid(), type: 'stage', shape: 'stage', x: 405, y: 92, w: 320, h: 86, text: 'SAHNE', fill: '#6b3e19', innerFill: '#18181b', stroke: '#d99b26', textColor: '#ffffff', fontSize: 22, rotation: 0 },
+
+          // Giriş ve Servis Girişi İşaretleri
+          { id: uid(), type: 'entrance', shape: 'sign_down', x: 200, y: 92, w: 115, h: 66, text: 'GİRİŞ', fill: '#18181b', stroke: '#ffffff', textColor: '#ffffff', fontSize: 15, rotation: 0 },
+          { id: uid(), type: 'entrance', shape: 'sign_down', x: 805, y: 92, w: 135, h: 66, text: 'SERVİS GİRİŞİ', fill: '#18181b', stroke: '#ffffff', textColor: '#ffffff', fontSize: 13, rotation: 0 },
+          { id: uid(), type: 'arrow', shape: 'arrow_left', x: 960, y: 185, w: 105, h: 48, text: 'GİRİŞ', fill: '#18181b', stroke: '#ffffff', textColor: '#ffffff', fontSize: 13, rotation: 0 },
+
+          // Dekoratif Ağaçlar
+          { id: uid(), type: 'plant', shape: 'tree', x: 365, y: 100, w: 36, h: 52, text: '', fill: '#166534', stroke: '#713f12', textColor: '#fff', fontSize: 10, rotation: 0 },
+          { id: uid(), type: 'plant', shape: 'tree', x: 745, y: 100, w: 36, h: 52, text: '', fill: '#166534', stroke: '#713f12', textColor: '#fff', fontSize: 10, rotation: 0 },
+          { id: uid(), type: 'plant', shape: 'tree', x: 110, y: 655, w: 38, h: 54, text: '', fill: '#166534', stroke: '#713f12', textColor: '#fff', fontSize: 10, rotation: 0 },
+          { id: uid(), type: 'plant', shape: 'tree', x: 975, y: 655, w: 38, h: 54, text: '', fill: '#166534', stroke: '#713f12', textColor: '#fff', fontSize: 10, rotation: 0 },
+
+          // Sol Dikdörtgen Masalar (Turuncu-Kırmızı)
+          { id: uid(), type: 'table', shape: 'rect', x: 85, y: 195, w: 145, h: 56, text: '10', subtext: '', fill: '#ea4c24', stroke: '#b45309', textColor: '#111827', fontSize: 18, rotation: 0, chairs: makeChairs(10), showChairs: false, showChairNumbers: false, chairGap: 14, chairSize: 18, capacityOverride: 10 },
+          { id: uid(), type: 'table', shape: 'rect', x: 85, y: 278, w: 145, h: 56, text: '10', subtext: '', fill: '#ea4c24', stroke: '#b45309', textColor: '#111827', fontSize: 18, rotation: 0, chairs: makeChairs(10), showChairs: false, showChairNumbers: false, chairGap: 14, chairSize: 18, capacityOverride: 10 },
+          { id: uid(), type: 'table', shape: 'rect', x: 85, y: 428, w: 145, h: 56, text: '12', subtext: '', fill: '#ea4c24', stroke: '#b45309', textColor: '#111827', fontSize: 18, rotation: 0, chairs: makeChairs(12), showChairs: false, showChairNumbers: false, chairGap: 14, chairSize: 18, capacityOverride: 12 },
+          { id: uid(), type: 'table', shape: 'rect', x: 85, y: 508, w: 145, h: 56, text: '12', subtext: '', fill: '#ea4c24', stroke: '#b45309', textColor: '#111827', fontSize: 18, rotation: 0, chairs: makeChairs(12), showChairs: false, showChairNumbers: false, chairGap: 14, chairSize: 18, capacityOverride: 12 },
+
+          // Sağ Dikdörtgen Masalar
+          { id: uid(), type: 'table', shape: 'rect', x: 890, y: 438, w: 145, h: 56, text: '10', subtext: '', fill: '#ea4c24', stroke: '#b45309', textColor: '#111827', fontSize: 18, rotation: 0, chairs: makeChairs(10), showChairs: false, showChairNumbers: false, chairGap: 14, chairSize: 18, capacityOverride: 10 },
+          { id: uid(), type: 'table', shape: 'rect', x: 890, y: 518, w: 145, h: 56, text: '10', subtext: '', fill: '#ea4c24', stroke: '#b45309', textColor: '#111827', fontSize: 18, rotation: 0, chairs: makeChairs(10), showChairs: false, showChairNumbers: false, chairGap: 14, chairSize: 18, capacityOverride: 10 },
+
+          // Orta Büyük Sekizgen Alan (147 KİŞİ)
+          { id: uid(), type: 'zone', shape: 'octagon', x: 472, y: 215, w: 265, h: 105, text: '147 KİŞİ', subtext: '', fill: '#e8e2d5', stroke: '#b47b2b', textColor: '#111827', fontSize: 28, rotation: 0, chairs: [], showChairs: false, showChairNumbers: false, capacityOverride: 147 },
+
+          // Kolonlar (3 Adet Bordo Kare)
+          { id: uid(), type: 'column', shape: 'rect', x: 326, y: 382, w: 46, h: 46, text: 'KOLON', fill: '#881313', stroke: '#d99b26', textColor: '#ffffff', fontSize: 10, rotation: 0 },
+          { id: uid(), type: 'column', shape: 'rect', x: 525, y: 382, w: 46, h: 46, text: 'KOLON', fill: '#881313', stroke: '#d99b26', textColor: '#ffffff', fontSize: 10, rotation: 0 },
+          { id: uid(), type: 'column', shape: 'rect', x: 730, y: 382, w: 46, h: 46, text: 'KOLON', fill: '#881313', stroke: '#d99b26', textColor: '#ffffff', fontSize: 10, rotation: 0 },
+
+          // Yuvarlak Sarı Masalar (8 Kişilik)
+          { id: uid(), type: 'table', shape: 'circle', x: 255, y: 175, w: 80, h: 80, text: '8 KİŞİ', subtext: '', fill: '#e8b931', stroke: '#b45309', textColor: '#111827', fontSize: 14, rotation: 0, chairs: makeChairs(8), showChairs: false, showChairNumbers: false, chairGap: 13, chairSize: 18 },
+          { id: uid(), type: 'table', shape: 'circle', x: 378, y: 192, w: 80, h: 80, text: '8 KİŞİ', subtext: '', fill: '#e8b931', stroke: '#b45309', textColor: '#111827', fontSize: 14, rotation: 0, chairs: makeChairs(8), showChairs: false, showChairNumbers: false, chairGap: 13, chairSize: 18 },
+          { id: uid(), type: 'table', shape: 'circle', x: 255, y: 282, w: 80, h: 80, text: '8 KİŞİ', subtext: '', fill: '#e8b931', stroke: '#b45309', textColor: '#111827', fontSize: 14, rotation: 0, chairs: makeChairs(8), showChairs: false, showChairNumbers: false, chairGap: 13, chairSize: 18 },
+          { id: uid(), type: 'table', shape: 'circle', x: 378, y: 300, w: 80, h: 80, text: '8 KİŞİ', subtext: '', fill: '#e8b931', stroke: '#b45309', textColor: '#111827', fontSize: 14, rotation: 0, chairs: makeChairs(8), showChairs: false, showChairNumbers: false, chairGap: 13, chairSize: 18 },
+          { id: uid(), type: 'table', shape: 'circle', x: 268, y: 445, w: 80, h: 80, text: '8 KİŞİ', subtext: '', fill: '#e8b931', stroke: '#b45309', textColor: '#111827', fontSize: 14, rotation: 0, chairs: makeChairs(8), showChairs: false, showChairNumbers: false, chairGap: 13, chairSize: 18 },
+          { id: uid(), type: 'table', shape: 'circle', x: 418, y: 442, w: 80, h: 80, text: '8 KİŞİ', subtext: '', fill: '#e8b931', stroke: '#b45309', textColor: '#111827', fontSize: 14, rotation: 0, chairs: makeChairs(8), showChairs: false, showChairNumbers: false, chairGap: 13, chairSize: 18 },
+          { id: uid(), type: 'table', shape: 'circle', x: 332, y: 548, w: 80, h: 80, text: '8 KİŞİ', subtext: '', fill: '#e8b931', stroke: '#b45309', textColor: '#111827', fontSize: 14, rotation: 0, chairs: makeChairs(8), showChairs: false, showChairNumbers: false, chairGap: 13, chairSize: 18 },
+          { id: uid(), type: 'table', shape: 'circle', x: 830, y: 278, w: 80, h: 80, text: '8 KİŞİ', subtext: '', fill: '#e8b931', stroke: '#b45309', textColor: '#111827', fontSize: 14, rotation: 0, chairs: makeChairs(8), showChairs: false, showChairNumbers: false, chairGap: 13, chairSize: 18 },
+          { id: uid(), type: 'table', shape: 'circle', x: 775, y: 442, w: 80, h: 80, text: '8 KİŞİ', subtext: '', fill: '#e8b931', stroke: '#b45309', textColor: '#111827', fontSize: 14, rotation: 0, chairs: makeChairs(8), showChairs: false, showChairNumbers: false, chairGap: 13, chairSize: 18 },
+
+          // Protokol Masası (Sn Valimiz 11 Kişi)
+          { id: uid(), type: 'table', shape: 'circle', x: 580, y: 525, w: 126, h: 126, text: 'Sn Valimiz\n11 Kişi', subtext: 'Protokol Masası', fill: '#e8b931', stroke: '#92400e', textColor: '#111827', fontSize: 15, italic: true, rotation: 0, chairs: makeChairs(11), showChairs: true, showChairNumbers: true, chairGap: 16, chairSize: 20 }
+        ]
+      };
+    }
+
+    function createEmptyTemplate() {
+      return {
+        org: {
+          title: 'Yeni Salon Düzeni',
+          subtitle: '',
+          date: new Date().toISOString().slice(0, 10),
+          notes: ''
+        },
+        hall: {
+          width: 1120,
+          height: 760,
+          bgColor: '#f8fafc',
+          borderColor: '#1e293b',
+          accentColor: '#d99b26',
+          showGrid: true
+        },
+        people: [],
+        objects: []
+      };
+    }
+
+    // --- 5. ANA UYGULAMA KONTROLCÜSÜ ---
+    const app = {
+      state: createEmptyTemplate(),
+      selectedIds: [],
+      selectedChairIndex: null,
+      multiSelectMode: false,
+      snapToGrid: true,
+      gridSize: 10,
+      view: { x: 40, y: 20, scale: 0.85 },
+      history: [],
+      redoStack: [],
+      interaction: null, // drag, resize, rotate, pan
+
+      async init() {
+        await StorageDB.init();
+        const saved = await StorageDB.loadCurrent();
+        if (saved && saved.objects) {
+          this.state = saved;
+        }
+        this.bindEvents();
+        this.fitToScreen();
+        this.render();
+      },
+
+      // --- DURUM KAYIT VE GEÇMİŞ (UNDO / REDO) ---
+      pushHistory() {
+        this.history.push(JSON.stringify(this.state));
+        if (this.history.length > 40) this.history.shift();
+        this.redoStack = [];
+        this.updateHistoryButtons();
+      },
+
+      undo() {
+        if (this.history.length === 0) return;
+        this.redoStack.push(JSON.stringify(this.state));
+        this.state = JSON.parse(this.history.pop());
+        this.selectedIds = [];
+        this.selectedChairIndex = null;
+        this.render();
+        this.autoSave();
+        showToast('İşlem geri alındı');
+      },
+
+      redo() {
+        if (this.redoStack.length === 0) return;
+        this.history.push(JSON.stringify(this.state));
+        this.state = JSON.parse(this.redoStack.pop());
+        this.selectedIds = [];
+        this.selectedChairIndex = null;
+        this.render();
+        this.autoSave();
+        showToast('İşlem yinelendi');
+      },
+
+      updateHistoryButtons() {
+        document.getElementById('btn-undo').disabled = this.history.length === 0;
+        document.getElementById('btn-redo').disabled = this.redoStack.length === 0;
+      },
+
+      autoSave() {
+        const status = document.getElementById('save-status');
+        status.textContent = 'Kaydediliyor...';
+        clearTimeout(this._saveTimer);
+        this._saveTimer = setTimeout(async () => {
+          await StorageDB.saveCurrent(this.state);
+          status.textContent = 'Kaydedildi ✓';
+        }, 300);
+      },
+
+      // --- HAZIR NESNE EKLEME ---
+      addPreset(presetKey) {
+        this.pushHistory();
+        const makeChairs = (n) => Array.from({ length: n }, (_, i) => ({
+          id: uid(), active: true, number: String(i + 1), personId: null
+        }));
+
+        // Görünür alanın ortasına yerleştir
+        const wrapper = document.getElementById('canvas-wrapper');
+        const cx = (wrapper.clientWidth / 2 - this.view.x) / this.view.scale;
+        const cy = (wrapper.clientHeight / 2 - this.view.y) / this.view.scale;
+
+        const presets = {
+          header_banner: {
+            type: 'header_banner', shape: 'banner', w: 960, h: 52, text: 'SALON OTURMA PLANI',
+            fill: '#18181b', stroke: '#d99b26', textColor: '#ffffff', fontSize: 22, bold: true, italic: false
+          },
+          round_table: {
+            type: 'table', shape: 'circle', w: 92, h: 92, text: '8 KİŞİ', subtext: '',
+            fill: '#e8b931', stroke: '#b45309', textColor: '#111827', fontSize: 14, bold: true, italic: false,
+            chairs: makeChairs(8), showChairs: true, showChairNumbers: true, chairGap: 14, chairSize: 19
+          },
+          rect_table: {
+            type: 'table', shape: 'rect', w: 150, h: 58, text: '10', subtext: '',
+            fill: '#ea4c24', stroke: '#b45309', textColor: '#111827', fontSize: 18, bold: true, italic: false,
+            chairs: makeChairs(10), showChairs: true, showChairNumbers: true, chairGap: 14, chairSize: 19, chairSideMode: 'all'
+          },
+          square_table: {
+            type: 'table', shape: 'rect', w: 88, h: 88, text: '4', subtext: '',
+            fill: '#f59e0b', stroke: '#78350f', textColor: '#111827', fontSize: 14, bold: true, italic: false,
+            chairs: makeChairs(4), showChairs: true, showChairNumbers: true, chairGap: 14, chairSize: 19
+          },
+          protocol_table: {
+            type: 'table', shape: 'circle', w: 130, h: 130, text: 'Protokol\n11 Kişi', subtext: 'VIP',
+            fill: '#e8b931', stroke: '#92400e', textColor: '#111827', fontSize: 15, bold: true, italic: true,
+            chairs: makeChairs(11), showChairs: true, showChairNumbers: true, chairGap: 16, chairSize: 20
+          },
+          single_chair: {
+            type: 'chair_only', shape: 'circle', w: 32, h: 32, text: '1',
+            fill: '#38bdf8', stroke: '#0369a1', textColor: '#0f172a', fontSize: 12, bold: true, italic: false,
+            chairs: [{ id: uid(), active: true, number: '1', personId: null }], showChairs: false, showChairNumbers: false
+          },
+          stage: {
+            type: 'stage', shape: 'stage', w: 320, h: 86, text: 'SAHNE',
+            fill: '#6b3e19', innerFill: '#18181b', stroke: '#d99b26', textColor: '#ffffff', fontSize: 22, bold: true, italic: false
+          },
+          podium: {
+            type: 'podium', shape: 'rect', w: 72, h: 52, text: 'KÜRSÜ',
+            fill: '#78350f', stroke: '#fbbf24', textColor: '#fef3c7', fontSize: 11, bold: true, italic: false
+          },
+          column: {
+            type: 'column', shape: 'rect', w: 48, h: 48, text: 'KOLON',
+            fill: '#881313', stroke: '#d99b26', textColor: '#ffffff', fontSize: 10, bold: true, italic: false
+          },
+          wall: {
+            type: 'wall', shape: 'rect', w: 220, h: 16, text: '',
+            fill: '#475569', stroke: '#1e293b', textColor: '#ffffff', fontSize: 10, bold: true, italic: false
+          },
+          oct_zone: {
+            type: 'zone', shape: 'octagon', w: 260, h: 105, text: '147 KİŞİ',
+            fill: '#e8e2d5', stroke: '#b47b2b', textColor: '#111827', fontSize: 26, bold: true, italic: false, capacityOverride: 147
+          },
+          entrance: {
+            type: 'entrance', shape: 'sign_down', w: 120, h: 66, text: 'GİRİŞ',
+            fill: '#18181b', stroke: '#ffffff', textColor: '#ffffff', fontSize: 14, bold: true, italic: false
+          },
+          arrow: {
+            type: 'arrow', shape: 'arrow_left', w: 105, h: 48, text: 'GİRİŞ',
+            fill: '#18181b', stroke: '#ffffff', textColor: '#ffffff', fontSize: 13, bold: true, italic: false
+          },
+          plant: {
+            type: 'plant', shape: 'tree', w: 38, h: 54, text: '',
+            fill: '#166534', stroke: '#713f12', textColor: '#ffffff', fontSize: 10, bold: false, italic: false
+          },
+          text_label: {
+            type: 'text', shape: 'text', w: 180, h: 44, text: 'Açıklama Metni',
+            fill: 'transparent', stroke: 'transparent', textColor: '#111827', fontSize: 18, bold: true, italic: false
+          },
+          line_bar: {
+            type: 'wall', shape: 'rect', w: 320, h: 6, text: '',
+            fill: '#d99b26', stroke: 'transparent', textColor: '#ffffff', fontSize: 10, bold: false, italic: false
+          }
+        };
+
+        const base = presets[presetKey];
+        if (!base) return;
+        const newObj = {
+          id: uid(),
+          x: Math.round(cx - base.w / 2),
+          y: Math.round(cy - base.h / 2),
+          rotation: 0,
+          ...base
+        };
+        this.state.objects.push(newObj);
+        this.selectedIds = [newObj.id];
+        this.selectedChairIndex = null;
+        this.render();
+        this.autoSave();
+
+        // Mobilde paleti kapat
+        document.getElementById('left-palette').classList.add('-translate-x-full');
+        showToast('Öğe salona eklendi');
+      },
+
+      // --- NESNE İŞLEMLERİ ---
+      getSelectedObjects() {
+        return this.state.objects.filter(o => this.selectedIds.includes(o.id));
+      },
+
+      duplicateSelected() {
+        const selected = this.getSelectedObjects();
+        if (!selected.length) return;
+        this.pushHistory();
+        const newIds = [];
+        selected.forEach(obj => {
+          const clone = JSON.parse(JSON.stringify(obj));
+          clone.id = uid();
+          clone.x += 25;
+          clone.y += 25;
+          if (clone.chairs) {
+            clone.chairs.forEach(c => { c.id = uid(); c.personId = null; });
+          }
+          this.state.objects.push(clone);
+          newIds.push(clone.id);
+        });
+        this.selectedIds = newIds;
+        this.render();
+        this.autoSave();
+        showToast('Kopyalandı');
+      },
+
+      rotateSelected(deg = 45) {
+        const selected = this.getSelectedObjects();
+        if (!selected.length) return;
+        this.pushHistory();
+        selected.forEach(obj => {
+          obj.rotation = ((obj.rotation || 0) + deg) % 360;
+        });
+        this.render();
+        this.autoSave();
+      },
+
+      bringToFront() {
+        if (this.selectedIds.length !== 1) return;
+        this.pushHistory();
+        const idx = this.state.objects.findIndex(o => o.id === this.selectedIds[0]);
+        if (idx > -1) {
+          const [item] = this.state.objects.splice(idx, 1);
+          this.state.objects.push(item);
+          this.render();
+          this.autoSave();
+        }
+      },
+
+      sendToBack() {
+        if (this.selectedIds.length !== 1) return;
+        this.pushHistory();
+        const idx = this.state.objects.findIndex(o => o.id === this.selectedIds[0]);
+        if (idx > -1) {
+          const [item] = this.state.objects.splice(idx, 1);
+          this.state.objects.unshift(item);
+          this.render();
+          this.autoSave();
+        }
+      },
+
+      toggleGroupSelected() {
+        const selected = this.getSelectedObjects();
+        if (selected.length < 2) return;
+        this.pushHistory();
+        const existingGroup = selected[0].groupId;
+        const allSameGroup = existingGroup && selected.every(o => o.groupId === existingGroup);
+        if (allSameGroup) {
+          selected.forEach(o => delete o.groupId);
+          showToast('Grup çözüldü');
+        } else {
+          const gid = 'grp_' + uid();
+          selected.forEach(o => o.groupId = gid);
+          showToast('Öğeler gruplandı');
+        }
+        this.render();
+        this.autoSave();
+      },
+
+      deleteSelected() {
+        if (!this.selectedIds.length) return;
+        this.pushHistory();
+        this.state.objects = this.state.objects.filter(o => !this.selectedIds.includes(o.id));
+        this.selectedIds = [];
+        this.selectedChairIndex = null;
+        this.render();
+        this.autoSave();
+        showToast('Öğe silindi');
+      },
+
+      // --- EKRANA SIĞDIRMA & ZOOM ---
+      fitToScreen() {
+        const wrapper = document.getElementById('canvas-wrapper');
+        const ww = wrapper.clientWidth || 800;
+        const wh = wrapper.clientHeight || 600;
+        const hw = this.state.hall.width;
+        const hh = this.state.hall.height;
+        const pad = 48;
+        const scale = clamp(Math.min((ww - pad) / hw, (wh - pad) / hh), 0.25, 2.0);
+        this.view.scale = scale;
+        this.view.x = (ww - hw * scale) / 2;
+        this.view.y = (wh - hh * scale) / 2;
+        this.updateViewportTransform();
+      },
+
+      zoomBy(factor, cx, cy) {
+        const wrapper = document.getElementById('canvas-wrapper');
+        const centerX = cx ?? wrapper.clientWidth / 2;
+        const centerY = cy ?? wrapper.clientHeight / 2;
+        const oldScale = this.view.scale;
+        const newScale = clamp(oldScale * factor, 0.2, 3.5);
+        this.view.x = centerX - (centerX - this.view.x) * (newScale / oldScale);
+        this.view.y = centerY - (centerY - this.view.y) * (newScale / oldScale);
+        this.view.scale = newScale;
+        this.updateViewportTransform();
+      },
+
+      updateViewportTransform() {
+        const vp = document.getElementById('viewport-group');
+        vp.setAttribute('transform', `translate(${this.view.x}, ${this.view.y}) scale(${this.view.scale})`);
+        const lbl = document.getElementById('zoom-label');
+        if (lbl) lbl.textContent = Math.round(this.view.scale * 100) + '%';
+      },
+
+      // --- ANA ÇİZİM MOTORU (SVG RENDER) ---
+      render() {
+        this.updateHistoryButtons();
+        this.updateViewportTransform();
+        document.getElementById('header-org-title').textContent = this.state.org.title || 'İsimsiz Salon Planı';
+        document.getElementById('badge-people-count').textContent = this.state.people.length;
+
+        this.renderHallFloor();
+        this.renderObjects();
+        this.renderSelectionOverlay();
+        this.renderFloatingToolbar();
+        this.renderInspector();
+        this.updateStats();
+      },
+
+      renderHallFloor() {
+        const g = document.getElementById('hall-floor-group');
+        const h = this.state.hall;
+        g.innerHTML = `
+          <rect x="0" y="0" width="${h.width}" height="${h.height}" fill="${h.bgColor}" stroke="${h.borderColor}" stroke-width="10" filter="url(#drop-shadow)" />
+          <rect x="12" y="12" width="${h.width - 24}" height="${h.height - 24}" fill="none" stroke="${h.accentColor}" stroke-width="3" />
+          ${h.showGrid ? `<rect x="14" y="14" width="${h.width - 28}" height="${h.height - 28}" fill="url(#hall-grid)" />` : ''}
+        `;
+      },
+
+      renderObjects() {
+        const layer = document.getElementById('objects-layer');
+        layer.innerHTML = '';
+
+        this.state.objects.forEach(obj => {
+          const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          const cx = obj.w / 2;
+          const cy = obj.h / 2;
+          g.setAttribute('transform', `translate(${obj.x}, ${obj.y}) rotate(${obj.rotation || 0}, ${cx}, ${cy})`);
+          g.setAttribute('data-id', obj.id);
+          g.style.cursor = 'move';
+
+          // 1) Şekil Gövdesi
+          g.innerHTML += this.buildObjectShapeSVG(obj);
+
+          // 2) Sandalyeler & Numaralar (Masa ise)
+          if (obj.chairs && obj.chairs.length > 0 && (obj.showChairs || obj.showChairNumbers)) {
+            const positions = computeChairPositions(obj);
+            const cSize = obj.chairSize || 20;
+            positions.forEach(pos => {
+              if (!pos.chair.active) return; // Kaldırılmış sandalye boşluk bırakır
+              const isChairSelected = this.selectedIds.length === 1 && this.selectedIds[0] === obj.id && this.selectedChairIndex === pos.index;
+              const person = pos.chair.personId ? this.state.people.find(p => p.id === pos.chair.personId) : null;
+
+              let chairHTML = `<g class="chair-node" data-obj-id="${obj.id}" data-chair-idx="${pos.index}" style="cursor:pointer;">`;
+
+              if (obj.showChairs) {
+                const chairFill = isChairSelected ? '#38bdf8' : (person ? '#10b981' : '#ffffff');
+                const chairStroke = isChairSelected ? '#0284c7' : '#334155';
+                chairHTML += `
+                  <circle cx="${pos.cx}" cy="${pos.cy}" r="${cSize / 2}" fill="${chairFill}" stroke="${chairStroke}" stroke-width="${isChairSelected ? 2.5 : 1.5}" />
+                `;
+              }
+
+              if (obj.showChairNumbers && pos.chair.number) {
+                chairHTML += `
+                  <text x="${pos.cx}" y="${pos.cy}" text-anchor="middle" dominant-baseline="central"
+                    font-size="${Math.max(9, cSize * 0.52)}" font-weight="700"
+                    fill="${obj.showChairs ? '#0f172a' : '#111827'}">${this.escapeHTML(pos.chair.number)}</text>
+                `;
+              }
+
+              if (person) {
+                chairHTML += `<title>${this.escapeHTML(person.name)} ${person.title ? '(' + this.escapeHTML(person.title) + ')' : ''}</title>`;
+              }
+
+              chairHTML += `</g>`;
+              g.innerHTML += chairHTML;
+            });
+          }
+
+          layer.appendChild(g);
+        });
+      },
+
+      buildObjectShapeSVG(obj) {
+        const { w, h, fill, stroke, textColor, fontSize, text, subtext, italic, bold } = obj;
+        const cx = w / 2;
+        const cy = h / 2;
+        const fontWeight = bold === false ? '400' : '700';
+        let shapeSVG = '';
+
+        if (obj.shape === 'circle') {
+          shapeSVG = `<ellipse cx="${cx}" cy="${cy}" rx="${w / 2}" ry="${h / 2}" fill="${fill}" stroke="${stroke}" stroke-width="2" filter="url(#drop-shadow)" />`;
+        } else if (obj.shape === 'octagon') {
+          const cut = Math.min(w, h) * 0.24;
+          const pts = `${cut},0 ${w - cut},0 ${w},${cut} ${w},${h - cut} ${w - cut},${h} ${cut},${h} 0,${h - cut} 0,${cut}`;
+          shapeSVG = `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="2.5" filter="url(#drop-shadow)" />`;
+        } else if (obj.shape === 'banner') {
+          const cut = 18;
+          const pts = `${cut},0 ${w - cut},0 ${w},${h / 2} ${w - cut},${h} ${cut},${h} 0,${h / 2}`;
+          shapeSVG = `
+            <line x1="0" y1="8" x2="${w}" y2="8" stroke="${stroke}" stroke-width="4" />
+            <polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="2.5" filter="url(#drop-shadow)" />
+          `;
+        } else if (obj.shape === 'stage') {
+          shapeSVG = `
+            <rect x="0" y="0" width="${w}" height="${h - 10}" fill="${fill}" stroke="${stroke}" stroke-width="2" filter="url(#drop-shadow)" />
+            <rect x="12" y="${h - 14}" width="${w - 24}" height="14" fill="${stroke}" />
+            <rect x="28" y="12" width="${w - 56}" height="${h - 32}" rx="6" fill="${obj.innerFill || '#18181b'}" stroke="${stroke}" stroke-width="1.5" />
+          `;
+        } else if (obj.shape === 'sign_down') {
+          const boxH = h * 0.65;
+          shapeSVG = `
+            <rect x="0" y="0" width="${w}" height="${boxH}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="1.5" filter="url(#drop-shadow)" />
+            <polygon points="${cx - 10},${boxH} ${cx + 10},${boxH} ${cx + 10},${boxH + 10} ${cx + 22},${boxH + 10} ${cx},${h} ${cx - 22},${boxH + 10} ${cx - 10},${boxH + 10}" fill="${fill}" />
+          `;
+        } else if (obj.shape === 'arrow_left') {
+          const headW = 28;
+          const barY1 = h * 0.22;
+          const barY2 = h * 0.78;
+          const pts = `${headW},0 ${headW},${barY1} ${w},${barY1} ${w},${barY2} ${headW},${barY2} ${headW},${h} 0,${cy}`;
+          shapeSVG = `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="1.5" filter="url(#drop-shadow)" />`;
+        } else if (obj.shape === 'tree') {
+          shapeSVG = `
+            <rect x="${cx - 3}" y="${h * 0.55}" width="6" height="${h * 0.45}" fill="${stroke}" />
+            <circle cx="${cx - 5}" cy="${h * 0.42}" r="${w * 0.34}" fill="${fill}" stroke="#052e16" stroke-width="1" />
+            <circle cx="${cx + 6}" cy="${h * 0.34}" r="${w * 0.30}" fill="#15803d" stroke="#052e16" stroke-width="1" />
+          `;
+        } else if (obj.shape === 'text') {
+          shapeSVG = `<rect x="0" y="0" width="${w}" height="${h}" fill="transparent" />`;
+        } else {
+          // Varsayılan Dikdörtgen
+          shapeSVG = `<rect x="0" y="0" width="${w}" height="${h}" rx="${obj.type === 'column' ? 2 : 4}" fill="${fill}" stroke="${stroke}" stroke-width="2" filter="url(#drop-shadow)" />`;
+        }
+
+        // Metin Katmanı (Çok Satırlı Destek)
+        if (text) {
+          const lines = String(text).split('\n');
+          const textCenterY = obj.shape === 'sign_down' ? (h * 0.65) / 2 : (obj.shape === 'stage' ? (h - 18) / 2 : cy);
+          const textCenterX = obj.shape === 'arrow_left' ? (w + 16) / 2 : cx;
+          const lineHeight = fontSize * 1.18;
+          const startY = textCenterY - ((lines.length - 1) * lineHeight) / 2;
+
+          let textSVG = `<text x="${textCenterX}" y="${startY}" text-anchor="middle" dominant-baseline="central" fill="${textColor}" font-size="${fontSize}" font-weight="${fontWeight}" ${italic ? 'font-style="italic"' : ''}>`;
+          lines.forEach((line, idx) => {
+            textSVG += `<tspan x="${textCenterX}" dy="${idx === 0 ? 0 : lineHeight}">${this.escapeHTML(line)}</tspan>`;
+          });
+          textSVG += `</text>`;
+          shapeSVG += textSVG;
+        }
+
+        // Atanmış kişi varsa küçük gösterge noktası
+        if (obj.chairs && obj.chairs.some(c => c.active && c.personId)) {
+          const assignedCount = obj.chairs.filter(c => c.active && c.personId).length;
+          shapeSVG += `
+            <g transform="translate(${w - 10}, 10)">
+              <circle r="9" fill="#059669" stroke="#ffffff" stroke-width="1.5" />
+              <text text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-size="9" font-weight="800">${assignedCount}</text>
+            </g>
+          `;
+        }
+
+        return shapeSVG;
+      },
+
+      renderSelectionOverlay() {
+        const layer = document.getElementById('selection-layer');
+        layer.innerHTML = '';
+
+        this.getSelectedObjects().forEach(obj => {
+          const cx = obj.w / 2;
+          const cy = obj.h / 2;
+          const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          g.setAttribute('transform', `translate(${obj.x}, ${obj.y}) rotate(${obj.rotation || 0}, ${cx}, ${cy})`);
+
+          // Seçim çerçevesi
+          g.innerHTML += `
+            <rect x="-4" y="-4" width="${obj.w + 8}" height="${obj.h + 8}" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5,3" pointer-events="none" />
+          `;
+
+          // Tekli seçimde boyutlandırma ve döndürme tutamaçları
+          if (this.selectedIds.length === 1) {
+            g.innerHTML += `
+              <line x1="${cx}" y1="-4" x2="${cx}" y2="-24" stroke="#38bdf8" stroke-width="2" />
+              <circle class="handle-rotate" data-id="${obj.id}" cx="${cx}" cy="-26" r="7" fill="#f59e0b" stroke="#ffffff" stroke-width="2" style="cursor:grab;" />
+              <rect class="handle-resize" data-id="${obj.id}" x="${obj.w - 3}" y="${obj.h - 3}" width="13" height="13" rx="3" fill="#38bdf8" stroke="#ffffff" stroke-width="2" style="cursor:nwse-resize;" />
+            `;
+          }
+          layer.appendChild(g);
+        });
+      },
+
+      renderFloatingToolbar() {
+        const bar = document.getElementById('floating-toolbar');
+        const grpBtn = document.getElementById('act-group');
+        if (this.selectedIds.length > 0) {
+          bar.classList.remove('hidden');
+          if (this.selectedIds.length > 1) grpBtn.classList.remove('hidden');
+          else grpBtn.classList.add('hidden');
+        } else {
+          bar.classList.add('hidden');
+        }
+      },
+
+      updateStats() {
+        let tableCount = 0;
+        let capacity = 0;
+        this.state.objects.forEach(obj => {
+          if (obj.type === 'table') {
+            tableCount++;
+            if (obj.chairs && obj.chairs.length > 0) {
+              capacity += obj.chairs.filter(c => c.active).length;
+            } else if (obj.capacityOverride) {
+              capacity += Number(obj.capacityOverride) || 0;
+            }
+          } else if (obj.capacityOverride) {
+            capacity += Number(obj.capacityOverride) || 0;
+          } else if (obj.type === 'chair_only') {
+            capacity += 1;
+          }
+        });
+        document.getElementById('stat-tables').textContent = tableCount;
+        document.getElementById('stat-capacity').textContent = capacity + ' Kişi';
+      },
+
+      // --- SAĞ PANEL (INSPECTOR) OLUŞTURMA ---
+      renderInspector() {
+        const container = document.getElementById('inspector-content');
+        const selected = this.getSelectedObjects();
+
+        if (selected.length === 0) {
+          container.innerHTML = `
+            <div class="text-center py-10 px-4 space-y-3">
+              <div class="w-12 h-12 rounded-2xl bg-slate-800 mx-auto flex items-center justify-center text-amber-400 text-xl">✦</div>
+              <p class="text-sm font-medium text-slate-300">Düzenlemek için bir öğe seçin</p>
+              <p class="text-xs text-slate-500 leading-relaxed">Tuval üzerindeki herhangi bir masaya, sahneye veya nesneye tıklayarak sandalye sayısını, numaralandırmayı, renkleri ve ölçüleri düzenleyebilirsiniz.</p>
+            </div>
+          `;
+          return;
+        }
+
+        if (selected.length > 1) {
+          container.innerHTML = `
+            <div class="p-3 bg-slate-800/70 rounded-xl border border-slate-700 space-y-3">
+              <div class="text-sm font-bold text-white">${selected.length} Öğe Seçili</div>
+              <p class="text-xs text-slate-400">Seçili öğeleri birlikte sürükleyebilir, kopyalayabilir, gruplandırabilir veya hizalayabilirsiniz.</p>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button onclick="app.alignSelected('left')" class="p-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs">Sola Hizala</button>
+                <button onclick="app.alignSelected('top')" class="p-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs">Üste Hizala</button>
+                <button onclick="app.alignSelected('centerX')" class="p-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs">Dikey Ortala</button>
+                <button onclick="app.alignSelected('centerY')" class="p-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs">Yatay Ortala</button>
+              </div>
+              <button onclick="app.toggleGroupSelected()" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Grupla / Grubu Çöz</button>
+            </div>
+          `;
+          return;
+        }
+
+        const obj = selected[0];
+        const isTable = obj.type === 'table';
+        const activeChairs = obj.chairs ? obj.chairs.filter(c => c.active).length : 0;
+
+        let chairEditorHTML = '';
+        if (isTable) {
+          const selChair = (this.selectedChairIndex !== null && obj.chairs[this.selectedChairIndex]) ? obj.chairs[this.selectedChairIndex] : null;
+          chairEditorHTML = `
+            <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/80 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-amber-400 uppercase tracking-wider">Sandalye & Numara Düzeni</span>
+                <span class="text-[11px] text-slate-400">${activeChairs} Aktif</span>
+              </div>
+
+              <!-- Sandalye Sayısı -->
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-xs text-slate-300">Sandalye Sayısı</label>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="app.changeChairCount(-1)" class="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold text-sm">-</button>
+                  <input type="number" min="0" max="40" value="${obj.chairs.length}" onchange="app.setChairCount(this.value)" class="w-12 text-center bg-slate-900 border border-slate-700 rounded-lg py-1 text-xs font-bold text-white" />
+                  <button onclick="app.changeChairCount(1)" class="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold text-sm">+</button>
+                </div>
+              </div>
+
+              <!-- Görünüm Seçenekleri -->
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <label class="flex items-center gap-2 bg-slate-900/80 p-2 rounded-lg border border-slate-700/60 cursor-pointer">
+                  <input type="checkbox" ${obj.showChairs ? 'checked' : ''} onchange="app.updateObjProp('showChairs', this.checked)" class="accent-amber-500" />
+                  <span>Sandalyeler</span>
+                </label>
+                <label class="flex items-center gap-2 bg-slate-900/80 p-2 rounded-lg border border-slate-700/60 cursor-pointer">
+                  <input type="checkbox" ${obj.showChairNumbers ? 'checked' : ''} onchange="app.updateObjProp('showChairNumbers', this.checked)" class="accent-amber-500" />
+                  <span>Numaralar</span>
+                </label>
+              </div>
+
+              <!-- Mesafe & Başlangıç Açısı -->
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="text-[11px] text-slate-400 block mb-1">Masa Mesafesi</label>
+                  <input type="range" min="6" max="36" value="${obj.chairGap || 15}" oninput="app.updateObjProp('chairGap', Number(this.value), true)" class="w-full accent-amber-500" />
+                </div>
+                <div>
+                  <label class="text-[11px] text-slate-400 block mb-1">Sandalye Boyutu</label>
+                  <input type="range" min="12" max="32" value="${obj.chairSize || 20}" oninput="app.updateObjProp('chairSize', Number(this.value), true)" class="w-full accent-amber-500" />
+                </div>
+              </div>
+
+              ${obj.shape === 'rect' ? `
+                <div>
+                  <label class="text-[11px] text-slate-400 block mb-1">Yerleşim Kenarları</label>
+                  <select onchange="app.updateObjProp('chairSideMode', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+                    <option value="all" ${obj.chairSideMode === 'all' ? 'selected' : ''}>Tüm Kenarlar (4 Taraf)</option>
+                    <option value="top-bottom" ${obj.chairSideMode === 'top-bottom' ? 'selected' : ''}>Üst ve Alt Kenar</option>
+                    <option value="left-right" ${obj.chairSideMode === 'left-right' ? 'selected' : ''}>Sağ ve Sol Kenar</option>
+                    <option value="top" ${obj.chairSideMode === 'top' ? 'selected' : ''}>Sadece Üst (Protokol Sıra)</option>
+                  </select>
+                </div>
+              ` : `
+                <div>
+                  <label class="text-[11px] text-slate-400 block mb-1">Başlangıç Açısı (${obj.chairStartAngle ?? -90}°)</label>
+                  <input type="range" min="-180" max="180" step="15" value="${obj.chairStartAngle ?? -90}" oninput="app.updateObjProp('chairStartAngle', Number(this.value), true)" class="w-full accent-amber-500" />
+                </div>
+              `}
+
+              <!-- Otomatik Numaralandırma -->
+              <div class="flex gap-1.5">
+                <button onclick="app.autoNumberChairs('1..N')" class="flex-1 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-[11px] font-medium">1..N Sırala</button>
+                <button onclick="app.autoNumberChairs('clear')" class="flex-1 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-[11px] font-medium">Numaraları Sil</button>
+              </div>
+
+              <!-- Sandalye Slotları (Boşluk bırakma, özel numara, kişi atama) -->
+              <div>
+                <div class="text-[11px] text-slate-400 mb-1.5">Sandalye Slotları (Düzenlemek için tıklayın):</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${obj.chairs.map((c, idx) => {
+                    const isSel = this.selectedChairIndex === idx;
+                    const hasPerson = !!c.personId;
+                    return `
+                      <button onclick="app.selectChair(${idx})"
+                        class="w-7 h-7 rounded-lg text-[11px] font-bold border transition flex items-center justify-center
+                        ${!c.active ? 'bg-slate-950/60 border-dashed border-slate-700 text-slate-600' :
+                          isSel ? 'bg-sky-500 border-white text-slate-950 scale-105' :
+                          hasPerson ? 'bg-emerald-600 border-emerald-400 text-white' :
+                          'bg-slate-900 border-slate-600 text-slate-200 hover:border-amber-400'}">
+                        ${c.active ? (c.number || '·') : '✕'}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <!-- Seçili Sandalye Detay Kartı -->
+              ${selChair ? `
+                <div class="p-2.5 rounded-xl bg-slate-950 border border-sky-500/40 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-sky-400">Koltuk #${this.selectedChairIndex + 1}</span>
+                    <button onclick="app.toggleChairActive(${this.selectedChairIndex})" class="text-[11px] px-2 py-0.5 rounded ${selChair.active ? 'bg-red-500/20 text-red-300' : 'bg-emerald-500/20 text-emerald-300'}">
+                      ${selChair.active ? 'Kaldır (Boşluk Bırak)' : 'Koltuk Ekle'}
+                    </button>
+                  </div>
+                  ${selChair.active ? `
+                    <div class="grid grid-cols-2 gap-2">
+                      <div>
+                        <label class="text-[10px] text-slate-400 block">Özel Numara</label>
+                        <input type="text" value="${this.escapeHTML(selChair.number || '')}" placeholder="Boş bırakılabilir"
+                          oninput="app.updateChairField(${this.selectedChairIndex}, 'number', this.value)"
+                          class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white" />
+                      </div>
+                      <div>
+                        <label class="text-[10px] text-slate-400 block">Kişi Ata (İsteğe Bağlı)</label>
+                        <select onchange="app.updateChairField(${this.selectedChairIndex}, 'personId', this.value || null)"
+                          class="w-full bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-xs text-white">
+                          <option value="">-- Boş --</option>
+                          ${this.state.people.map(p => `<option value="${p.id}" ${selChair.personId === p.id ? 'selected' : ''}>${this.escapeHTML(p.name)}</option>`).join('')}
+                        </select>
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }
+
+        container.innerHTML = `
+          <!-- Etiket & Metin -->
+          <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/80 space-y-2.5">
+            <span class="text-xs font-bold text-slate-300 uppercase tracking-wider block">Etiket & Görünüm</span>
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Masa / Öğe Yazısı (Alt satır için Enter)</label>
+              <textarea rows="2" oninput="app.updateObjProp('text', this.value, true)"
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-amber-500 outline-none">${this.escapeHTML(obj.text || '')}</textarea>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="text-[10px] text-slate-400 block mb-1">Dolgu</label>
+                <input type="color" value="${obj.fill && obj.fill.startsWith('#') ? obj.fill : '#fbbf24'}" onchange="app.updateObjProp('fill', this.value)" class="w-full h-7 rounded bg-transparent cursor-pointer" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-400 block mb-1">Çerçeve</label>
+                <input type="color" value="${obj.stroke && obj.stroke.startsWith('#') ? obj.stroke : '#92400e'}" onchange="app.updateObjProp('stroke', this.value)" class="w-full h-7 rounded bg-transparent cursor-pointer" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-400 block mb-1">Yazı Rengi</label>
+                <input type="color" value="${obj.textColor || '#111827'}" onchange="app.updateObjProp('textColor', this.value)" class="w-full h-7 rounded bg-transparent cursor-pointer" />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <div class="flex items-center gap-1.5">
+                <button onclick="app.updateObjProp('bold', ${obj.bold === false ? 'true' : 'false'})" class="px-2.5 py-1 rounded-lg border text-xs font-extrabold ${obj.bold !== false ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-slate-900 text-slate-300 border-slate-700'}">K</button>
+                <button onclick="app.updateObjProp('italic', ${!obj.italic})" class="px-2.5 py-1 rounded-lg border text-xs italic font-serif ${obj.italic ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-slate-900 text-slate-300 border-slate-700'}">İ</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <label class="text-xs text-slate-300">Punto</label>
+                <input type="number" min="8" max="64" value="${obj.fontSize || 14}" onchange="app.updateObjProp('fontSize', Number(this.value))" class="w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white text-center" />
+              </div>
+            </div>
+
+            ${obj.type === 'zone' ? `
+              <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-700/60">
+                <label class="text-xs text-slate-300">Alan Kapasitesi (Kişi)</label>
+                <input type="number" min="0" max="5000" value="${obj.capacityOverride || 0}" onchange="app.updateObjProp('capacityOverride', Number(this.value))" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white text-center" />
+              </div>
+            ` : ''}
+          </div>
+          </div>
+
+          ${chairEditorHTML}
+
+          <!-- Konum, Boyut ve Açı -->
+          <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/80 space-y-2.5">
+            <span class="text-xs font-bold text-slate-300 uppercase tracking-wider block">Konum & Ölçüler</span>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <label class="text-[10px] text-slate-400 block">Genişlik (px)</label>
+                <input type="number" min="16" max="1000" value="${Math.round(obj.w)}" onchange="app.updateObjProp('w', Number(this.value))" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-400 block">Yükseklik (px)</label>
+                <input type="number" min="16" max="1000" value="${Math.round(obj.h)}" onchange="app.updateObjProp('h', Number(this.value))" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-400 block">X Konumu</label>
+                <input type="number" value="${Math.round(obj.x)}" onchange="app.updateObjProp('x', Number(this.value))" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-400 block">Y Konumu</label>
+                <input type="number" value="${Math.round(obj.y)}" onchange="app.updateObjProp('y', Number(this.value))" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white" />
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400 flex justify-between">
+                <span>Döndürme Açısı</span>
+                <span class="text-amber-400 font-mono">${Math.round(obj.rotation || 0)}°</span>
+              </label>
+              <input type="range" min="0" max="359" value="${obj.rotation || 0}" oninput="app.updateObjProp('rotation', Number(this.value), true)" class="w-full accent-amber-500 mt-1" />
+            </div>
+          </div>
+        `;
+      },
+
+      // --- ÖZELLİK GÜNCELLEME YARDIMCILARI ---
+      updateObjProp(key, val, skipInspector = false) {
+        const selected = this.getSelectedObjects();
+        if (!selected.length) return;
+        selected.forEach(o => { o[key] = val; });
+        this.renderObjects();
+        this.renderSelectionOverlay();
+        this.updateStats();
+        if (!skipInspector) this.renderInspector();
+        this.autoSave();
+      },
+
+      changeChairCount(delta) {
+        const obj = this.getSelectedObjects()[0];
+        if (!obj || !obj.chairs) return;
+        this.setChairCount(obj.chairs.length + delta);
+      },
+
+      setChairCount(newCount) {
+        const obj = this.getSelectedObjects()[0];
+        if (!obj || !obj.chairs) return;
+        const count = clamp(parseInt(newCount, 10) || 0, 0, 40);
+        this.pushHistory();
+        while (obj.chairs.length < count) {
+          obj.chairs.push({ id: uid(), active: true, number: String(obj.chairs.length + 1), personId: null });
+        }
+        if (obj.chairs.length > count) {
+          obj.chairs.length = count;
+        }
+        this.selectedChairIndex = null;
+        this.render();
+        this.autoSave();
+      },
+
+      selectChair(idx) {
+        this.selectedChairIndex = (this.selectedChairIndex === idx) ? null : idx;
+        this.render();
+      },
+
+      toggleChairActive(idx) {
+        const obj = this.getSelectedObjects()[0];
+        if (!obj || !obj.chairs[idx]) return;
+        this.pushHistory();
+        obj.chairs[idx].active = !obj.chairs[idx].active;
+        this.render();
+        this.autoSave();
+      },
+
+      updateChairField(idx, field, value) {
+        const obj = this.getSelectedObjects()[0];
+        if (!obj || !obj.chairs[idx]) return;
+        obj.chairs[idx][field] = value;
+        this.renderObjects();
+        this.updateStats();
+        this.autoSave();
+      },
+
+      autoNumberChairs(mode) {
+        const obj = this.getSelectedObjects()[0];
+        if (!obj || !obj.chairs) return;
+        this.pushHistory();
+        let counter = 1;
+        obj.chairs.forEach(c => {
+          if (mode === 'clear') {
+            c.number = '';
+          } else if (c.active) {
+            c.number = String(counter++);
+          }
+        });
+        obj.showChairNumbers = mode !== 'clear';
+        this.render();
+        this.autoSave();
+      },
+
+      alignSelected(dir) {
+        const selected = this.getSelectedObjects();
+        if (selected.length < 2) return;
+        this.pushHistory();
+        if (dir === 'left') {
+          const minX = Math.min(...selected.map(o => o.x));
+          selected.forEach(o => o.x = minX);
+        } else if (dir === 'top') {
+          const minY = Math.min(...selected.map(o => o.y));
+          selected.forEach(o => o.y = minY);
+        } else if (dir === 'centerX') {
+          const avgCx = selected.reduce((s, o) => s + o.x + o.w / 2, 0) / selected.length;
+          selected.forEach(o => o.x = Math.round(avgCx - o.w / 2));
+        } else if (dir === 'centerY') {
+          const avgCy = selected.reduce((s, o) => s + o.y + o.h / 2, 0) / selected.length;
+          selected.forEach(o => o.y = Math.round(avgCy - o.h / 2));
+        }
+        this.render();
+        this.autoSave();
+      },
+
+      // --- TUVAL ETKİLEŞİMLERİ (FARE + DOKUNMATİK + PİNCH ZOOM) ---
+      bindEvents() {
+        const svg = document.getElementById('salon-svg');
+        let activePointers = new Map();
+        let initialPinchDist = null;
+        let initialPinchScale = 1;
+
+        const screenToCanvas = (clientX, clientY) => {
+          const rect = svg.getBoundingClientRect();
+          return {
+            x: (clientX - rect.left - this.view.x) / this.view.scale,
+            y: (clientY - rect.top - this.view.y) / this.view.scale
+          };
+        };
+
+        svg.addEventListener('pointerdown', (e) => {
+          svg.setPointerCapture(e.pointerId);
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+          // İki parmak yakınlaştırma (Pinch-to-zoom)
+          if (activePointers.size === 2) {
+            const pts = Array.from(activePointers.values());
+            initialPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            initialPinchScale = this.view.scale;
+            this.interaction = null;
+            return;
+          }
+
+          const pt = screenToCanvas(e.clientX, e.clientY);
+
+          // 1) Boyutlandırma Tutamacı
+          const resizeHandle = e.target.closest('.handle-resize');
+          if (resizeHandle) {
+            const obj = this.state.objects.find(o => o.id === resizeHandle.dataset.id);
+            if (obj) {
+              this.pushHistory();
+              this.interaction = { mode: 'resize', obj, startPt: pt, origW: obj.w, origH: obj.h };
+              return;
+            }
+          }
+
+          // 2) Döndürme Tutamacı
+          const rotateHandle = e.target.closest('.handle-rotate');
+          if (rotateHandle) {
+            const obj = this.state.objects.find(o => o.id === rotateHandle.dataset.id);
+            if (obj) {
+              this.pushHistory();
+              this.interaction = { mode: 'rotate', obj };
+              return;
+            }
+          }
+
+          // 3) Sandalye Tıklaması
+          const chairEl = e.target.closest('.chair-node');
+          if (chairEl) {
+            const objId = chairEl.dataset.objId;
+            const cIdx = Number(chairEl.dataset.chairIdx);
+            this.selectedIds = [objId];
+            this.selectedChairIndex = cIdx;
+            this.render();
+            return;
+          }
+
+          // 4) Nesne Seçimi ve Sürükleme
+          const objEl = e.target.closest('[data-id]');
+          if (objEl) {
+            const clickedId = objEl.dataset.id;
+            const clickedObj = this.state.objects.find(o => o.id === clickedId);
+
+            // Grup varsa tüm grubu seç
+            let targetIds = [clickedId];
+            if (clickedObj && clickedObj.groupId) {
+              targetIds = this.state.objects.filter(o => o.groupId === clickedObj.groupId).map(o => o.id);
+            }
+
+            if (e.shiftKey || this.multiSelectMode) {
+              const exists = targetIds.every(id => this.selectedIds.includes(id));
+              if (exists) {
+                this.selectedIds = this.selectedIds.filter(id => !targetIds.includes(id));
+              } else {
+                this.selectedIds = Array.from(new Set([...this.selectedIds, ...targetIds]));
+              }
+            } else if (!this.selectedIds.includes(clickedId)) {
+              this.selectedIds = targetIds;
+            }
+
+            this.selectedChairIndex = null;
+            this.render();
+
+            const movingObjs = this.getSelectedObjects();
+            if (movingObjs.length > 0) {
+              this.interaction = {
+                mode: 'drag',
+                startPt: pt,
+                hasMoved: false,
+                origins: movingObjs.map(o => ({ obj: o, x: o.x, y: o.y }))
+              };
+            }
+            return;
+          }
+
+          // 5) Boş Alana Tıklama -> Seçimi Temizle ve Tuvali Kaydır (Pan)
+          if (!e.shiftKey && !this.multiSelectMode) {
+            this.selectedIds = [];
+            this.selectedChairIndex = null;
+            this.render();
+          }
+          this.interaction = {
+            mode: 'pan',
+            startScreen: { x: e.clientX, y: e.clientY },
+            origView: { x: this.view.x, y: this.view.y }
+          };
+        });
+
+        svg.addEventListener('pointermove', (e) => {
+          if (activePointers.has(e.pointerId)) {
+            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          }
+
+          // Pinch Zoom
+          if (activePointers.size === 2 && initialPinchDist) {
+            const pts = Array.from(activePointers.values());
+            const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            const midX = (pts[0].x + pts[1].x) / 2;
+            const midY = (pts[0].y + pts[1].y) / 2;
+            const factor = (dist / initialPinchDist) * (initialPinchScale / this.view.scale);
+            this.zoomBy(factor, midX, midY);
+            return;
+          }
+
+          if (!this.interaction) return;
+          const pt = screenToCanvas(e.clientX, e.clientY);
+
+          if (this.interaction.mode === 'pan') {
+            this.view.x = this.interaction.origView.x + (e.clientX - this.interaction.startScreen.x);
+            this.view.y = this.interaction.origView.y + (e.clientY - this.interaction.startScreen.y);
+            this.updateViewportTransform();
+          } else if (this.interaction.mode === 'drag') {
+            const dx = pt.x - this.interaction.startPt.x;
+            const dy = pt.y - this.interaction.startPt.y;
+            if (!this.interaction.hasMoved && (Math.abs(dx) > 2 || Math.abs(dy) > 2)) {
+              this.pushHistory();
+              this.interaction.hasMoved = true;
+            }
+            this.interaction.origins.forEach(({ obj, x, y }) => {
+              let nx = x + dx;
+              let ny = y + dy;
+              if (this.snapToGrid) {
+                nx = Math.round(nx / this.gridSize) * this.gridSize;
+                ny = Math.round(ny / this.gridSize) * this.gridSize;
+              }
+              obj.x = nx;
+              obj.y = ny;
+            });
+            this.renderObjects();
+            this.renderSelectionOverlay();
+          } else if (this.interaction.mode === 'resize') {
+            const { obj, startPt, origW, origH } = this.interaction;
+            let nw = Math.max(24, origW + (pt.x - startPt.x));
+            let nh = Math.max(20, origH + (pt.y - startPt.y));
+            if (this.snapToGrid) {
+              nw = Math.round(nw / 5) * 5;
+              nh = Math.round(nh / 5) * 5;
+            }
+            obj.w = nw;
+            obj.h = nh;
+            this.renderObjects();
+            this.renderSelectionOverlay();
+          } else if (this.interaction.mode === 'rotate') {
+            const { obj } = this.interaction;
+            const cx = obj.x + obj.w / 2;
+            const cy = obj.y + obj.h / 2;
+            const angle = (Math.atan2(pt.y - cy, pt.x - cx) * 180) / Math.PI + 90;
+            obj.rotation = (Math.round(angle / 5) * 5 + 360) % 360;
+            this.renderObjects();
+            this.renderSelectionOverlay();
+          }
+        });
+
+        const endPointer = (e) => {
+          activePointers.delete(e.pointerId);
+          if (activePointers.size < 2) initialPinchDist = null;
+          if (this.interaction) {
+            if (this.interaction.mode !== 'pan') {
+              this.renderInspector();
+              this.autoSave();
+            }
+            this.interaction = null;
+          }
+        };
+
+        svg.addEventListener('pointerup', endPointer);
+        svg.addEventListener('pointercancel', endPointer);
+
+        // Fare Tekerleği ile Yakınlaştırma
+        svg.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const rect = svg.getBoundingClientRect();
+          const factor = e.deltaY < 0 ? 1.1 : 0.9;
+          this.zoomBy(factor, e.clientX - rect.left, e.clientY - rect.top);
+        }, { passive: false });
+
+        // Klavye Kısayolları
+        window.addEventListener('keydown', (e) => {
+          if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); this.undo(); }
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); this.redo(); }
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); this.duplicateSelected(); }
+          if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); this.deleteSelected(); }
+          if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && this.selectedIds.length) {
+            e.preventDefault();
+            const step = e.shiftKey ? 10 : 2;
+            this.getSelectedObjects().forEach(o => {
+              if (e.key === 'ArrowUp') o.y -= step;
+              if (e.key === 'ArrowDown') o.y += step;
+              if (e.key === 'ArrowLeft') o.x -= step;
+              if (e.key === 'ArrowRight') o.x += step;
+            });
+            this.renderObjects();
+            this.renderSelectionOverlay();
+            this.autoSave();
+          }
+        });
+
+        // Üst & Yüzen Buton Bağlantıları
+        document.getElementById('btn-undo').onclick = () => this.undo();
+        document.getElementById('btn-redo').onclick = () => this.redo();
+        document.getElementById('btn-fit-screen').onclick = () => this.fitToScreen();
+        document.getElementById('btn-zoom-in').onclick = () => this.zoomBy(1.15);
+        document.getElementById('btn-zoom-out').onclick = () => this.zoomBy(0.85);
+        document.getElementById('btn-grid-toggle').onclick = () => {
+          this.snapToGrid = !this.snapToGrid;
+          this.state.hall.showGrid = this.snapToGrid;
+          document.getElementById('btn-grid-toggle').classList.toggle('text-amber-400', this.snapToGrid);
+          this.renderHallFloor();
+          showToast(this.snapToGrid ? 'Izgara & Mıknatıs Açık' : 'Izgara Kapalı');
+        };
+
+        document.getElementById('act-duplicate').onclick = () => this.duplicateSelected();
+        document.getElementById('act-rotate').onclick = () => this.rotateSelected(45);
+        document.getElementById('act-front').onclick = () => this.bringToFront();
+        document.getElementById('act-back').onclick = () => this.sendToBack();
+        document.getElementById('act-group').onclick = () => this.toggleGroupSelected();
+        document.getElementById('act-delete').onclick = () => this.deleteSelected();
+
+        document.getElementById('btn-multiselect-mode').onclick = (e) => {
+          this.multiSelectMode = !this.multiSelectMode;
+          e.currentTarget.classList.toggle('border-amber-500', this.multiSelectMode);
+          e.currentTarget.classList.toggle('text-amber-400', this.multiSelectMode);
+          showToast(this.multiSelectMode ? 'Çoklu Seçim Modu Açık' : 'Tekli Seçim Modu');
+        };
+
+        // Mobil Çekmece Butonları
+        document.getElementById('mobile-toggle-palette').onclick = () => {
+          document.getElementById('left-palette').classList.toggle('-translate-x-full');
+        };
+        document.getElementById('close-left-palette').onclick = () => {
+          document.getElementById('left-palette').classList.add('-translate-x-full');
+        };
+        document.getElementById('mobile-toggle-props').onclick = () => {
+          document.getElementById('right-inspector').classList.toggle('translate-x-full');
+        };
+        document.getElementById('close-right-inspector').onclick = () => {
+          document.getElementById('right-inspector').classList.add('translate-x-full');
+        };
+
+        // Modallar
+        document.getElementById('btn-org-modal').onclick = () => this.openOrgModal();
+        document.getElementById('btn-people-modal').onclick = () => this.openPeopleModal();
+        document.getElementById('btn-templates-modal').onclick = () => this.openTemplatesModal();
+        document.getElementById('btn-export-modal').onclick = () => this.openExportModal();
+        document.getElementById('btn-hall-settings').onclick = () => this.openHallSettingsModal();
+        document.getElementById('modal-backdrop').onclick = (e) => {
+          if (e.target.id === 'modal-backdrop') this.closeModal();
+        };
+      },
+
+      // --- MODAL YÖNETİMİ ---
+      openModal(html) {
+        const backdrop = document.getElementById('modal-backdrop');
+        const container = document.getElementById('modal-container');
+        container.innerHTML = html;
+        backdrop.classList.remove('hidden');
+      },
+      closeModal() {
+        document.getElementById('modal-backdrop').classList.add('hidden');
+      },
+
+      // 1) İsteğe Bağlı Organizasyon Bilgileri Modalı
+      openOrgModal() {
+        const org = this.state.org;
+        this.openModal(`
+          <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+            <h2 class="font-bold text-base text-white">Organizasyon & Salon Başlığı (İsteğe Bağlı)</h2>
+            <button onclick="app.closeModal()" class="text-slate-400 hover:text-white p-1">✕</button>
+          </div>
+          <div class="p-4 space-y-3 overflow-y-auto text-xs">
+            <p class="text-slate-400">Bu alanlar tamamen isteğe bağlıdır. Dilerseniz boş bırakarak doğrudan çizime devam edebilirsiniz.</p>
+            <div>
+              <label class="text-slate-300 block mb-1 font-medium">Organizasyon / Plan Adı</label>
+              <input id="inp-org-title" type="text" value="${this.escapeHTML(org.title)}" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="text-slate-300 block mb-1 font-medium">Alt Başlık / Salon Adı</label>
+                <input id="inp-org-sub" type="text" value="${this.escapeHTML(org.subtitle || '')}" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+              </div>
+              <div>
+                <label class="text-slate-300 block mb-1 font-medium">Tarih</label>
+                <input id="inp-org-date" type="date" value="${org.date || ''}" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+              </div>
+            </div>
+            <div>
+              <label class="text-slate-300 block mb-1 font-medium">Notlar</label>
+              <textarea id="inp-org-notes" rows="2" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white">${this.escapeHTML(org.notes || '')}</textarea>
+            </div>
+          </div>
+          <div class="p-4 border-t border-slate-800 flex justify-end gap-2">
+            <button onclick="app.closeModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs">İptal</button>
+            <button onclick="app.saveOrgDetails()" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">Kaydet</button>
+          </div>
+        `);
+      },
+      saveOrgDetails() {
+        this.state.org.title = document.getElementById('inp-org-title').value;
+        this.state.org.subtitle = document.getElementById('inp-org-sub').value;
+        this.state.org.date = document.getElementById('inp-org-date').value;
+        this.state.org.notes = document.getElementById('inp-org-notes').value;
+        this.render();
+        this.autoSave();
+        this.closeModal();
+        showToast('Organizasyon bilgileri güncellendi');
+      },
+
+      // 2) Salon Zemini & Ölçü Ayarları Modalı
+      openHallSettingsModal() {
+        const h = this.state.hall;
+        this.openModal(`
+          <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+            <h2 class="font-bold text-base text-white">Salon Zemini & Ölçü Ayarları</h2>
+            <button onclick="app.closeModal()" class="text-slate-400 hover:text-white p-1">✕</button>
+          </div>
+          <div class="p-4 space-y-3 text-xs">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-slate-300 block mb-1">Salon Genişliği (px)</label>
+                <input id="inp-hall-w" type="number" min="400" max="3000" value="${h.width}" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+              </div>
+              <div>
+                <label class="text-slate-300 block mb-1">Salon Yüksekliği (px)</label>
+                <input id="inp-hall-h" type="number" min="400" max="3000" value="${h.height}" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="text-slate-300 block mb-1">Zemin Rengi</label>
+                <input id="inp-hall-bg" type="color" value="${h.bgColor}" class="w-full h-9 rounded cursor-pointer bg-transparent" />
+              </div>
+              <div>
+                <label class="text-slate-300 block mb-1">Dış Çerçeve</label>
+                <input id="inp-hall-border" type="color" value="${h.borderColor}" class="w-full h-9 rounded cursor-pointer bg-transparent" />
+              </div>
+              <div>
+                <label class="text-slate-300 block mb-1">İç Şerit Rengi</label>
+                <input id="inp-hall-accent" type="color" value="${h.accentColor}" class="w-full h-9 rounded cursor-pointer bg-transparent" />
+              </div>
+            </div>
+          </div>
+          <div class="p-4 border-t border-slate-800 flex justify-end gap-2">
+            <button onclick="app.closeModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs">İptal</button>
+            <button onclick="app.saveHallSettings()" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">Uygula</button>
+          </div>
+        `);
+      },
+      saveHallSettings() {
+        this.pushHistory();
+        this.state.hall.width = clamp(Number(document.getElementById('inp-hall-w').value) || 1100, 400, 3000);
+        this.state.hall.height = clamp(Number(document.getElementById('inp-hall-h').value) || 750, 400, 3000);
+        this.state.hall.bgColor = document.getElementById('inp-hall-bg').value;
+        this.state.hall.borderColor = document.getElementById('inp-hall-border').value;
+        this.state.hall.accentColor = document.getElementById('inp-hall-accent').value;
+        this.render();
+        this.fitToScreen();
+        this.autoSave();
+        this.closeModal();
+      },
+
+      // 3) Kişi & Katılımcı Yönetimi Modalı (Tamamen İsteğe Bağlı)
+      openPeopleModal() {
+        const renderList = () => {
+          return this.state.people.length === 0
+            ? `<div class="text-center py-6 text-slate-500 text-xs">Henüz kişi eklenmedi. Kişi eklemeden de numaralı oturma düzeni hazırlayabilirsiniz.</div>`
+            : this.state.people.map(p => `
+              <div class="flex items-center justify-between p-2.5 bg-slate-800/80 rounded-xl border border-slate-700/60">
+                <div>
+                  <div class="font-semibold text-slate-100 text-xs">${this.escapeHTML(p.name)}</div>
+                  <div class="text-[11px] text-slate-400">${[p.title, p.org, p.group].filter(Boolean).map(x => this.escapeHTML(x)).join(' • ') || 'Detay belirtilmedi'}</div>
+                </div>
+                <button onclick="app.removePerson('${p.id}')" class="text-red-400 hover:text-red-300 text-xs px-2 py-1">Sil</button>
+              </div>
+            `).join('');
+        };
+
+        this.openModal(`
+          <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+            <h2 class="font-bold text-base text-white">Katılımcı / Kişi Listesi (İsteğe Bağlı)</h2>
+            <button onclick="app.closeModal()" class="text-slate-400 hover:text-white p-1">✕</button>
+          </div>
+          <div class="p-4 space-y-3 overflow-y-auto text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-950 p-3 rounded-xl border border-slate-800">
+              <input id="p-name" type="text" placeholder="Ad Soyad *" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white" />
+              <input id="p-title" type="text" placeholder="Unvan (Örn: Vali, Müdür)" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white" />
+              <input id="p-org" type="text" placeholder="Kurum / Şirket" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white" />
+              <div class="flex gap-2">
+                <input id="p-group" type="text" placeholder="Grup (Protokol, Basın)" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white" />
+                <button onclick="app.addPerson()" class="px-3 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold">+ Ekle</button>
+              </div>
+            </div>
+            <div class="space-y-2 max-h-64 overflow-y-auto">
+              ${renderList()}
+            </div>
+          </div>
+          <div class="p-3 border-t border-slate-800 flex justify-between items-center text-[11px] text-slate-400">
+            <span>İpucu: Eklenen kişileri masa üzerindeki sandalyelere tıklayarak atayabilirsiniz.</span>
+            <button onclick="app.closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 text-white font-medium">Kapat</button>
+          </div>
+        `);
+      },
+
+      addPerson() {
+        const name = document.getElementById('p-name').value.trim();
+        if (!name) return showToast('Lütfen ad soyad girin');
+        this.state.people.push({
+          id: uid(),
+          name,
+          title: document.getElementById('p-title').value.trim(),
+          org: document.getElementById('p-org').value.trim(),
+          group: document.getElementById('p-group').value.trim()
+        });
+        this.autoSave();
+        this.render();
+        this.openPeopleModal();
+      },
+
+      removePerson(pid) {
+        this.state.people = this.state.people.filter(p => p.id !== pid);
+        this.state.objects.forEach(o => {
+          if (o.chairs) o.chairs.forEach(c => { if (c.personId === pid) c.personId = null; });
+        });
+        this.autoSave();
+        this.render();
+        this.openPeopleModal();
+      },
+
+      // 4) Şablonlar & JSON Yedekleme Modalı
+      openTemplatesModal() {
+        this.openModal(`
+          <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+            <h2 class="font-bold text-base text-white">Yeni Salon Başlat veya Yedek Yükle</h2>
+            <button onclick="app.closeModal()" class="text-slate-400 hover:text-white p-1">✕</button>
+          </div>
+          <div class="p-4 space-y-4 overflow-y-auto text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button onclick="app.loadTemplate('empty')" class="p-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left space-y-1.5 transition">
+                <div class="text-sm font-bold text-white">⬜ Boş Çalışma Alanı</div>
+                <p class="text-slate-400">Hiçbir ön koşul olmadan sıfırdan boş salon tuvali açın.</p>
+              </button>
+              <button onclick="app.loadTemplate('cakabey')" class="p-4 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/40 text-left space-y-1.5 transition">
+                <div class="text-sm font-bold text-amber-400">🏛 Çakabey Salon Planı</div>
+                <p class="text-slate-300">Sahne, girişler, protokol masası, yuvarlak ve dikdörtgen masalı hazır şablon.</p>
+              </button>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5">
+              <div class="font-bold text-slate-200">JSON Proje Yedekleme & Geri Yükleme</div>
+              <p class="text-slate-400">Çalışmanızı dosya olarak bilgisayarınıza/telefonunuza yedekleyin veya daha önce kaydettiğiniz JSON dosyasını açın.</p>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button onclick="app.downloadJSON()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">⬇ JSON Yedek İndir</button>
+                <label class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-semibold cursor-pointer">
+                  ⬆ JSON Dosyası Yükle
+                  <input type="file" accept=".json" onchange="app.uploadJSON(event)" class="hidden" />
+                </label>
+              </div>
+            </div>
+          </div>
+        `);
+      },
+
+      loadTemplate(type) {
+        this.pushHistory();
+        this.state = type === 'cakabey' ? createCakabeyTemplate() : createEmptyTemplate();
+        this.selectedIds = [];
+        this.selectedChairIndex = null;
+        this.render();
+        this.fitToScreen();
+        this.autoSave();
+        this.closeModal();
+        showToast(type === 'cakabey' ? 'Çakabey şablonu yüklendi' : 'Boş çalışma alanı açıldı');
+      },
+
+      downloadJSON() {
+        const blob = new Blob([JSON.stringify(this.state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${(this.state.org.title || 'salon-plani').toLowerCase().replace(/\s+/g, '-')}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('JSON yedeği indirildi');
+      },
+
+      uploadJSON(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!parsed.objects || !parsed.hall) throw new Error('Geçersiz dosya');
+            this.pushHistory();
+            this.state = parsed;
+            this.selectedIds = [];
+            this.render();
+            this.fitToScreen();
+            this.autoSave();
+            this.closeModal();
+            showToast('Proje başarıyla yüklendi');
+          } catch {
+            showToast('Hata: Geçersiz JSON dosyası');
+          }
+        };
+        reader.readAsText(file);
+      },
+
+      // 5) DIŞA AKTARMA, ÖNİZLEME VE RAPORLAMA MODALI
+      openExportModal() {
+        const cleanSVG = this.generateCleanSVGString();
+        const seatingReportHTML = this.generateSeatingReportHTML();
+
+        this.openModal(`
+          <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+            <h2 class="font-bold text-base text-white">Çıktı Önizleme, Görsel İndirme & Oturma Listeleri</h2>
+            <button onclick="app.closeModal()" class="text-slate-400 hover:text-white p-1">✕</button>
+          </div>
+          <div class="p-4 space-y-4 overflow-y-auto text-xs">
+            <!-- Dışa Aktarma Butonları -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button onclick="app.exportImage('png')" class="p-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-center">🖼 PNG İndir</button>
+              <button onclick="app.exportImage('jpeg')" class="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-center">📷 JPG İndir</button>
+              <button onclick="app.printPlan('plan')" class="p-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-center">🖨 Plan Yazdır / PDF</button>
+              <button onclick="app.printPlan('full')" class="p-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-center">📋 Plan + Liste PDF</button>
+            </div>
+
+            <!-- Canlı Salon Önizlemesi -->
+            <div>
+              <div class="text-slate-400 font-semibold mb-1.5">Salon Planı Baskı Önizlemesi:</div>
+              <div class="bg-white rounded-xl p-2 border border-slate-700 overflow-hidden flex justify-center">
+                <div class="w-full max-h-64 overflow-auto flex justify-center">
+                  ${cleanSVG}
+                </div>
+              </div>
+            </div>
+
+            <!-- Masa Bazlı Oturma & Katılımcı Raporu -->
+            <div>
+              <div class="text-slate-400 font-semibold mb-1.5">Masa Bazlı Oturma & Sandalye Listesi:</div>
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 max-h-48 overflow-y-auto">
+                ${seatingReportHTML}
+              </div>
+            </div>
+          </div>
+        `);
+      },
+
+      generateCleanSVGString() {
+        const h = this.state.hall;
+        const floorHTML = document.getElementById('hall-floor-group').innerHTML;
+        const objectsHTML = document.getElementById('objects-layer').innerHTML;
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${h.width} ${h.height}" width="100%" style="max-width:${h.width}px; height:auto; display:block;">
+          ${floorHTML}
+          ${objectsHTML}
+        </svg>`;
+      },
+
+      exportImage(format = 'png') {
+        const h = this.state.hall;
+        const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="${h.width * 2}" height="${h.height * 2}" viewBox="0 0 ${h.width} ${h.height}">
+          ${document.getElementById('hall-floor-group').innerHTML}
+          ${document.getElementById('objects-layer').innerHTML}
+        </svg>`;
+
+        const img = new Image();
+        const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = h.width * 2;
+          canvas.height = h.height * 2;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0);
+          URL.revokeObjectURL(url);
+
+          const dataUrl = canvas.toDataURL(`image/${format}`, 0.95);
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = `${(this.state.org.title || 'salon-plani').toLowerCase().replace(/\s+/g, '-')}.${format === 'jpeg' ? 'jpg' : 'png'}`;
+          a.click();
+          showToast(`${format.toUpperCase()} görseli indirildi`);
+        };
+        img.src = url;
+      },
+
+      generateSeatingReportHTML() {
+        const tables = this.state.objects.filter(o => o.type === 'table');
+        if (tables.length === 0) {
+          return `<p class="text-slate-500 text-xs">Salonda henüz masa bulunmuyor.</p>`;
+        }
+
+        return tables.map((t, idx) => {
+          const title = (t.text || `Masa ${idx + 1}`).replace(/\n/g, ' ');
+          const activeChairs = (t.chairs || []).filter(c => c.active);
+          if (activeChairs.length === 0) {
+            return `<div class="py-1.5 border-b border-slate-800/80 text-slate-300"><strong>${this.escapeHTML(title)}</strong>: Kapasite ${t.capacityOverride || 0} kişi</div>`;
+          }
+          const seatRows = activeChairs.map(c => {
+            const p = c.personId ? this.state.people.find(x => x.id === c.personId) : null;
+            return `<span class="inline-block bg-slate-800 px-2 py-0.5 rounded mr-1.5 mb-1 text-[11px]">
+              <strong>#${this.escapeHTML(c.number || '-')}</strong>: ${p ? `${this.escapeHTML(p.name)}${p.title ? ' (' + this.escapeHTML(p.title) + ')' : ''}` : '<span class="text-slate-500">Boş</span>'}
+            </span>`;
+          }).join('');
+          return `
+            <div class="py-2 border-b border-slate-800/80">
+              <div class="font-bold text-amber-400 mb-1">${this.escapeHTML(title)} (${activeChairs.length} Kişi)</div>
+              <div>${seatRows}</div>
+            </div>
+          `;
+        }).join('');
+      },
+
+      printPlan(mode = 'plan') {
+        const printArea = document.getElementById('print-area');
+        const cleanSVG = this.generateCleanSVGString();
+        const org = this.state.org;
+
+        let listSection = '';
+        if (mode === 'full') {
+          const tables = this.state.objects.filter(o => o.type === 'table');
+          listSection = `
+            <div style="margin-top:24px; page-break-before:auto;">
+              <h2 style="font-size:16px; font-weight:bold; border-bottom:2px solid #111; padding-bottom:4px; margin-bottom:10px;">Masa Bazlı Oturma & Katılımcı Listesi</h2>
+              <table style="width:100%; border-collapse:collapse; font-size:12px;">
+                <thead>
+                  <tr style="background:#f3f4f6;">
+                    <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Masa</th>
+                    <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Sandalye No</th>
+                    <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Katılımcı / Unvan / Kurum</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${tables.map((t, i) => {
+                    const tName = (t.text || `Masa ${i + 1}`).replace(/\n/g, ' ');
+                    const active = (t.chairs || []).filter(c => c.active);
+                    if (!active.length) {
+                      return `<tr><td style="border:1px solid #cbd5e1; padding:6px;">${this.escapeHTML(tName)}</td><td style="border:1px solid #cbd5e1; padding:6px;">-</td><td style="border:1px solid #cbd5e1; padding:6px;">${t.capacityOverride || 0} Kişilik Blok</td></tr>`;
+                    }
+                    return active.map(c => {
+                      const p = c.personId ? this.state.people.find(x => x.id === c.personId) : null;
+                      return `<tr>
+                        <td style="border:1px solid #cbd5e1; padding:6px; font-weight:600;">${this.escapeHTML(tName)}</td>
+                        <td style="border:1px solid #cbd5e1; padding:6px;">${this.escapeHTML(c.number || '-')}</td>
+                        <td style="border:1px solid #cbd5e1; padding:6px;">${p ? `${this.escapeHTML(p.name)} ${p.title ? '- ' + this.escapeHTML(p.title) : ''} ${p.org ? '(' + this.escapeHTML(p.org) + ')' : ''}` : 'Boş Koltuk'}</td>
+                      </tr>`;
+                    }).join('');
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+
+        printArea.innerHTML = `
+          <div style="font-family:Inter, sans-serif;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <div>
+                <h1 style="font-size:18px; font-weight:800; margin:0;">${this.escapeHTML(org.title || 'Salon Oturma Planı')}</h1>
+                ${org.subtitle ? `<div style="font-size:12px; color:#475569;">${this.escapeHTML(org.subtitle)}</div>` : ''}
+              </div>
+              <div style="font-size:12px; color:#475569;">${org.date || ''}</div>
+            </div>
+            ${cleanSVG}
+            ${listSection}
+          </div>
+        `;
+        printArea.classList.remove('hidden');
+        setTimeout(() => {
+          window.print();
+          printArea.classList.add('hidden');
+        }, 150);
+      },
+
+      escapeHTML(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => app.init());
+  </script>
+</body>
+</html>
