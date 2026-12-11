@@ -820,92 +820,6 @@
         }
         showToast(newObj.type === 'table' ? 'Masa eklendi — sağ panelden kişi sayısını seçebilirsiniz' : 'Öğe salona eklendi');
       },
-          round_table: {
-            type: 'table', shape: 'circle', w: 92, h: 92, text: '8 KİŞİ', subtext: '',
-            fill: '#e8b931', stroke: '#b45309', textColor: '#111827', fontSize: 14, bold: true, italic: false,
-            chairs: makeChairs(8), showChairs: true, showChairNumbers: true, chairGap: 14, chairSize: 19
-          },
-          rect_table: {
-            type: 'table', shape: 'rect', w: 150, h: 58, text: '10', subtext: '',
-            fill: '#ea4c24', stroke: '#b45309', textColor: '#111827', fontSize: 18, bold: true, italic: false,
-            chairs: makeChairs(10), showChairs: true, showChairNumbers: true, chairGap: 14, chairSize: 19, chairSideMode: 'all'
-          },
-          square_table: {
-            type: 'table', shape: 'rect', w: 88, h: 88, text: '4', subtext: '',
-            fill: '#f59e0b', stroke: '#78350f', textColor: '#111827', fontSize: 14, bold: true, italic: false,
-            chairs: makeChairs(4), showChairs: true, showChairNumbers: true, chairGap: 14, chairSize: 19
-          },
-          protocol_table: {
-            type: 'table', shape: 'circle', w: 130, h: 130, text: 'Protokol\n11 Kişi', subtext: 'VIP',
-            fill: '#e8b931', stroke: '#92400e', textColor: '#111827', fontSize: 15, bold: true, italic: true,
-            chairs: makeChairs(11), showChairs: true, showChairNumbers: true, chairGap: 16, chairSize: 20
-          },
-          single_chair: {
-            type: 'chair_only', shape: 'circle', w: 32, h: 32, text: '1',
-            fill: '#38bdf8', stroke: '#0369a1', textColor: '#0f172a', fontSize: 12, bold: true, italic: false,
-            chairs: [{ id: uid(), active: true, number: '1', personId: null }], showChairs: false, showChairNumbers: false
-          },
-          stage: {
-            type: 'stage', shape: 'stage', w: 320, h: 86, text: 'SAHNE',
-            fill: '#6b3e19', innerFill: '#18181b', stroke: '#d99b26', textColor: '#ffffff', fontSize: 22, bold: true, italic: false
-          },
-          podium: {
-            type: 'podium', shape: 'rect', w: 72, h: 52, text: 'KÜRSÜ',
-            fill: '#78350f', stroke: '#fbbf24', textColor: '#fef3c7', fontSize: 11, bold: true, italic: false
-          },
-          column: {
-            type: 'column', shape: 'rect', w: 48, h: 48, text: 'KOLON',
-            fill: '#881313', stroke: '#d99b26', textColor: '#ffffff', fontSize: 10, bold: true, italic: false
-          },
-          wall: {
-            type: 'wall', shape: 'rect', w: 220, h: 16, text: '',
-            fill: '#475569', stroke: '#1e293b', textColor: '#ffffff', fontSize: 10, bold: true, italic: false
-          },
-          oct_zone: {
-            type: 'zone', shape: 'octagon', w: 260, h: 105, text: '147 KİŞİ',
-            fill: '#e8e2d5', stroke: '#b47b2b', textColor: '#111827', fontSize: 26, bold: true, italic: false, capacityOverride: 147
-          },
-          entrance: {
-            type: 'entrance', shape: 'sign_down', w: 120, h: 66, text: 'GİRİŞ',
-            fill: '#18181b', stroke: '#ffffff', textColor: '#ffffff', fontSize: 14, bold: true, italic: false
-          },
-          arrow: {
-            type: 'arrow', shape: 'arrow_left', w: 105, h: 48, text: 'GİRİŞ',
-            fill: '#18181b', stroke: '#ffffff', textColor: '#ffffff', fontSize: 13, bold: true, italic: false
-          },
-          plant: {
-            type: 'plant', shape: 'tree', w: 38, h: 54, text: '',
-            fill: '#166534', stroke: '#713f12', textColor: '#ffffff', fontSize: 10, bold: false, italic: false
-          },
-          text_label: {
-            type: 'text', shape: 'text', w: 180, h: 44, text: 'Açıklama Metni',
-            fill: 'transparent', stroke: 'transparent', textColor: '#111827', fontSize: 18, bold: true, italic: false
-          },
-          line_bar: {
-            type: 'wall', shape: 'rect', w: 320, h: 6, text: '',
-            fill: '#d99b26', stroke: 'transparent', textColor: '#ffffff', fontSize: 10, bold: false, italic: false
-          }
-        };
-
-        const base = presets[presetKey];
-        if (!base) return;
-        const newObj = {
-          id: uid(),
-          x: Math.round(cx - base.w / 2),
-          y: Math.round(cy - base.h / 2),
-          rotation: 0,
-          ...base
-        };
-        this.state.objects.push(newObj);
-        this.selectedIds = [newObj.id];
-        this.selectedChairIndex = null;
-        this.render();
-        this.autoSave();
-
-        // Mobilde paleti kapat
-        document.getElementById('left-palette').classList.add('-translate-x-full');
-        showToast('Öğe salona eklendi');
-      },
 
       // --- NESNE İŞLEMLERİ ---
       getSelectedObjects() {
@@ -1769,6 +1683,14 @@
           // 2) Döndürme Tutamacı
           const rotateHandle = e.target.closest('.handle-rotate');
           if (rotateHandle) {
+            const obj = this.state.objects.find(o => o.id === rotateHandle.dataset.id);
+            if (obj) {
+              this.pushHistory();
+              this.interaction = { mode: 'rotate', obj };
+              return;
+            }
+          }
+
           // 3) Sandalye Tıklaması (Tek tık seçer, çift tık anında numara kutusuna odaklar)
           const chairEl = e.target.closest('.chair-node');
           if (chairEl) {
